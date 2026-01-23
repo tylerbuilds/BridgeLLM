@@ -1,6 +1,8 @@
 # Create Your Own Connector
 
-This guide shows you how to connect your custom AI assistant backend to Plug-In Assistant. We support three connector types: **WebSocket**, **REST**, and **MCP** (Model Context Protocol).
+This guide shows you how to connect your custom AI assistant backend to BridgeLLM. We support three connector types: **WebSocket**, **REST**, and **MCP** (Model Context Protocol).
+
+**Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
 
 ## Connector Types Overview
 

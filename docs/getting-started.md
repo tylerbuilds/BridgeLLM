@@ -1,6 +1,8 @@
-# Getting Started with Plug-In Assistant
+# Getting Started with BridgeLLM
 
-Plug-In Assistant is a cross-platform desktop application that connects to your custom AI assistant backend via voice or text input. This guide will help you install and start using the application.
+BridgeLLM is a cross-platform desktop AI assistant that bridges you to any AI backend through a beautifully retro interface. This guide will help you install and start using the application.
+
+**Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
 
 ## Installation
 
@@ -9,7 +11,7 @@ Plug-In Assistant is a cross-platform desktop application that connects to your 
 **Option 1: Download .deb Package**
 ```bash
 # Download the latest release
-wget https://github.com/your-org/plug-in-assistant/releases/latest/download/plug-in-assistant_amd64.deb
+wget https://github.com/tylerbuilds/plug-in-assistant/releases/latest/download/plug-in-assistant_amd64.deb
 
 # Install
 sudo dpkg -i plug-in-assistant_amd64.deb
@@ -21,7 +23,7 @@ sudo apt-get install -f
 **Option 2: Download AppImage**
 ```bash
 # Download AppImage
-wget https://github.com/your-org/plug-in-assistant/releases/latest/download/plug-in-assistant.AppImage
+wget https://github.com/tylerbuilds/plug-in-assistant/releases/latest/download/plug-in-assistant.AppImage
 
 # Make executable
 chmod +x plug-in-assistant.AppImage
@@ -33,7 +35,7 @@ chmod +x plug-in-assistant.AppImage
 ### macOS
 
 **Option 1: Download DMG**
-1. Download `plug-in-assistant.dmg` from the [releases page](https://github.com/your-org/plug-in-assistant/releases)
+1. Download `plug-in-assistant.dmg` from the [releases page](https://github.com/tylerbuilds/plug-in-assistant/releases)
 2. Open the DMG file
 3. Drag "Plug-In Assistant" to your Applications folder
 4. Launch from Applications
@@ -46,7 +48,7 @@ brew install --cask plug-in-assistant
 ### Windows
 
 **Download Installer**
-1. Download `plug-in-assistant-setup.exe` from the [releases page](https://github.com/your-org/plug-in-assistant/releases)
+1. Download `plug-in-assistant-setup.exe` from the [releases page](https://github.com/tylerbuilds/plug-in-assistant/releases)
 2. Run the installer
 3. Follow the installation wizard
 4. Launch from Start Menu or Desktop shortcut
@@ -56,7 +58,7 @@ brew install --cask plug-in-assistant
 If you prefer to build from source:
 ```bash
 # Clone repository
-git clone https://github.com/your-org/plug-in-assistant.git
+git clone https://github.com/tylerbuilds/plug-in-assistant.git
 cd plug-in-assistant
 
 # Install dependencies
@@ -342,9 +344,9 @@ eventvwr.msc
 
 ## Getting Help
 
-- **Documentation**: [GitHub Docs](https://github.com/your-org/plug-in-assistant/docs)
-- **Issues**: [Report a Bug](https://github.com/your-org/plug-in-assistant/issues)
-- **Discussions**: [Community Forum](https://github.com/your-org/plug-in-assistant/discussions)
+- **Documentation**: [GitHub Docs](https://github.com/tylerbuilds/plug-in-assistant/docs)
+- **Issues**: [Report a Bug](https://github.com/tylerbuilds/plug-in-assistant/issues)
+- **Discussions**: [Community Forum](https://github.com/tylerbuilds/plug-in-assistant/discussions)
 - **Discord**: [Join our server](https://discord.gg/your-invite)
 
 ## Privacy & Data

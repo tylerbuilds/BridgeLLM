@@ -1,6 +1,8 @@
 # API Reference
 
-Complete technical reference for Plug-In Assistant connector interfaces, message formats, and data structures.
+Complete technical reference for BridgeLLM connector interfaces, message formats, and data structures.
+
+**Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
 
 ## Table of Contents
 
