@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { clsx } from 'clsx';
 import type { Message } from '../stores/assistant';
@@ -6,9 +6,10 @@ import type { Message } from '../stores/assistant';
 interface MessageListProps {
   messages: Message[];
   isThinking?: boolean;
+  onRegenerate?: (messageId: string) => void;
 }
 
-export function MessageList({ messages, isThinking }: MessageListProps) {
+export function MessageList({ messages, isThinking, onRegenerate }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Smooth scroll to bottom when messages change
@@ -45,57 +46,163 @@ export function MessageList({ messages, isThinking }: MessageListProps) {
             key={message.id}
             message={message}
             isLatest={index === messages.length - 1}
+            onRegenerate={onRegenerate}
           />
         ))}
 
-        {isThinking && (
-          <motion.div
-            key="thinking"
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 10 }}
-            transition={{ duration: 0.1 }}
-            className="flex justify-start"
-          >
-            <div className="bg-[var(--color-bg-inset)] border border-[var(--color-accent)] px-3 py-2 max-w-[85%] text-[var(--color-text-main)] text-sm">
-              [PROCESSING...]
-            </div>
-          </motion.div>
-        )}
+        {isThinking && <ThinkingIndicator />}
       </AnimatePresence>
     </div>
   );
 }
 
-function MessageBubble({ message, isLatest }: { message: Message; isLatest: boolean }) {
+// Animated typing indicator
+function ThinkingIndicator() {
+  return (
+    <motion.div
+      key="thinking"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.15 }}
+      className="flex justify-start"
+    >
+      <div className="bg-[var(--color-bg-inset)] border border-[var(--color-accent)] px-3 py-2 max-w-[85%] text-[var(--color-text-main)] text-sm flex items-center gap-2">
+        <span className="opacity-70">CPU</span>
+        <div className="flex gap-1">
+          <motion.span
+            className="w-2 h-2 bg-[var(--color-accent)] rounded-full"
+            animate={{ opacity: [0.3, 1, 0.3] }}
+            transition={{ duration: 1, repeat: Infinity, delay: 0 }}
+          />
+          <motion.span
+            className="w-2 h-2 bg-[var(--color-accent)] rounded-full"
+            animate={{ opacity: [0.3, 1, 0.3] }}
+            transition={{ duration: 1, repeat: Infinity, delay: 0.2 }}
+          />
+          <motion.span
+            className="w-2 h-2 bg-[var(--color-accent)] rounded-full"
+            animate={{ opacity: [0.3, 1, 0.3] }}
+            transition={{ duration: 1, repeat: Infinity, delay: 0.4 }}
+          />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+interface MessageBubbleProps {
+  message: Message;
+  isLatest: boolean;
+  onRegenerate?: (messageId: string) => void;
+}
+
+function MessageBubble({ message, isLatest, onRegenerate }: MessageBubbleProps) {
   const isUser = message.role === 'user';
+  const [showActions, setShowActions] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = useCallback(async () => {
+    await navigator.clipboard.writeText(message.content);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }, [message.content]);
+
+  const handleRegenerate = useCallback(() => {
+    onRegenerate?.(message.id);
+  }, [message.id, onRegenerate]);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.15 }}
-      className={clsx('flex', isUser ? 'justify-end' : 'justify-start')}
+      className={clsx('flex group', isUser ? 'justify-end' : 'justify-start')}
+      onMouseEnter={() => setShowActions(true)}
+      onMouseLeave={() => setShowActions(false)}
     >
       <div
         className={clsx(
-          'px-3 py-2 max-w-[85%] break-words text-sm shadow-none',
+          'px-3 py-2 max-w-[85%] break-words text-sm shadow-none relative',
           isUser
-            ? 'bg-[var(--color-accent-dim)] border border-[var(--color-accent)] text-[var(--color-bg-base)]' // Invert for user
+            ? 'bg-[var(--color-accent-dim)] border border-[var(--color-accent)] text-[var(--color-bg-base)]'
             : 'bg-[var(--color-bg-base)] border border-[var(--color-border-light)] text-[var(--color-text-main)]'
         )}
       >
-        <div className="text-xs mb-0.5 opacity-70 uppercase tracking-widest border-b border-dashed border-[currentColor] pb-1 mb-2">
-          {isUser ? 'USER' : 'CPU'} :: {new Date(message.timestamp).toLocaleTimeString([], { hour12: false })}
+        <div className="text-xs mb-0.5 opacity-70 uppercase tracking-widest border-b border-dashed border-[currentColor] pb-1 mb-2 flex justify-between items-center">
+          <span>{isUser ? 'USER' : 'CPU'} :: {new Date(message.timestamp).toLocaleTimeString([], { hour12: false })}</span>
+
+          {/* Message Actions */}
+          <AnimatePresence>
+            {showActions && (
+              <motion.div
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 10 }}
+                className="flex gap-2 ml-2"
+              >
+                <button
+                  onClick={handleCopy}
+                  className="text-[10px] hover:text-[var(--color-accent)] transition-colors"
+                  title="Copy message"
+                >
+                  {copied ? '[OK]' : '[CPY]'}
+                </button>
+                {!isUser && onRegenerate && (
+                  <button
+                    onClick={handleRegenerate}
+                    className="text-[10px] hover:text-[var(--color-accent)] transition-colors"
+                    title="Regenerate response"
+                  >
+                    [RGN]
+                  </button>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
+
         {isLatest && !isUser ? (
           <TypewriterText text={message.content} />
         ) : (
-          <p className="whitespace-pre-wrap leading-tight">{message.content}</p>
+          <MarkdownText text={message.content} />
         )}
       </div>
     </motion.div>
   );
+}
+
+// Simple markdown renderer (no external deps)
+function MarkdownText({ text }: { text: string }) {
+  const rendered = renderMarkdown(text);
+  return (
+    <div
+      className="whitespace-pre-wrap leading-relaxed markdown-content"
+      dangerouslySetInnerHTML={{ __html: rendered }}
+    />
+  );
+}
+
+function renderMarkdown(text: string): string {
+  let html = text
+    // Escape HTML first
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    // Code blocks (```)
+    .replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre class="code-block"><code>$2</code></pre>')
+    // Inline code (`)
+    .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
+    // Bold (**)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    // Italic (*)
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    // Links [text](url)
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-[var(--color-accent)] underline" target="_blank" rel="noopener">$1</a>')
+    // Line breaks
+    .replace(/\n/g, '<br />');
+
+  return html;
 }
 
 function TypewriterText({ text }: { text: string }) {
@@ -113,7 +220,7 @@ function TypewriterText({ text }: { text: string }) {
     }
 
     let index = 0;
-    const chunkSize = 5; 
+    const chunkSize = 5;
     const interval = setInterval(() => {
       if (index < text.length) {
         setDisplayedText(text.slice(0, index + chunkSize));
@@ -123,17 +230,21 @@ function TypewriterText({ text }: { text: string }) {
         setIsComplete(true);
         clearInterval(interval);
       }
-    }, 5); 
+    }, 5);
 
     return () => clearInterval(interval);
   }, [text, isComplete]);
 
   return (
-    <p className="whitespace-pre-wrap leading-tight">
-      {displayedText}
-      {!isComplete && (
-        <span className="inline-block w-2 h-3 bg-[var(--color-accent)] ml-0.5 align-middle animate-pulse" />
+    <div className="whitespace-pre-wrap leading-relaxed">
+      {isComplete ? (
+        <MarkdownText text={displayedText} />
+      ) : (
+        <>
+          {displayedText}
+          <span className="inline-block w-2 h-3 bg-[var(--color-accent)] ml-0.5 align-middle animate-pulse" />
+        </>
       )}
-    </p>
+    </div>
   );
 }

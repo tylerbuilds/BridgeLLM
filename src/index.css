@@ -299,3 +299,167 @@ body {
   animation: crt-flicker 0.1s infinite;
   text-shadow: 0 0 2px var(--color-accent);
 }
+
+/* ========================================
+   MARKDOWN STYLES
+   ======================================== */
+
+.markdown-content .code-block {
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-light);
+  padding: 8px 12px;
+  margin: 8px 0;
+  overflow-x: auto;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+
+.markdown-content .inline-code {
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-light);
+  padding: 1px 4px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+}
+
+.markdown-content strong {
+  font-weight: bold;
+  color: var(--color-accent);
+}
+
+.markdown-content em {
+  font-style: italic;
+  opacity: 0.9;
+}
+
+[data-theme="modern_10s"] .markdown-content .code-block,
+[data-theme="modern_10s"] .markdown-content .inline-code {
+  background: #f5f5f5;
+  border-radius: 4px;
+  border: none;
+}
+
+[data-theme="futuristic_20s"] .markdown-content .code-block,
+[data-theme="futuristic_20s"] .markdown-content .inline-code {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ========================================
+   TOAST NOTIFICATIONS
+   ======================================== */
+
+.toast-container {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-accent);
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--color-text-main);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  pointer-events: auto;
+  max-width: 300px;
+}
+
+.toast-success {
+  border-color: var(--color-accent);
+}
+
+.toast-error {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.toast-info {
+  border-color: var(--color-text-secondary);
+}
+
+[data-theme="modern_10s"] .toast,
+[data-theme="futuristic_20s"] .toast {
+  border-radius: 8px;
+}
+
+[data-theme="futuristic_20s"] .toast {
+  backdrop-filter: blur(12px);
+  background: rgba(0, 0, 0, 0.8);
+}
+
+/* ========================================
+   CONVERSATION MODE INDICATOR
+   ======================================== */
+
+.conversation-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--color-accent);
+  color: var(--color-bg-base);
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.conversation-indicator.inactive {
+  background: var(--color-border-dark);
+  color: var(--color-text-muted);
+}
+
+[data-theme="modern_10s"] .conversation-indicator,
+[data-theme="futuristic_20s"] .conversation-indicator {
+  border-radius: 12px;
+  padding: 4px 12px;
+}
+
+/* ========================================
+   SOUND EFFECT FEEDBACK
+   ======================================== */
+
+@keyframes sound-pulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.1); opacity: 0.8; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.sound-feedback {
+  animation: sound-pulse 0.2s ease-out;
+}
+
+/* ========================================
+   THEME-SPECIFIC FONT IMPORTS
+   ======================================== */
+
+/* 80s Pixel Font (using system monospace as fallback, can add web font later) */
+[data-theme="homebrew_80s"] {
+  --font-main: "Courier New", Courier, monospace;
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Modern themes with better typography */
+[data-theme="modern_10s"] {
+  --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+[data-theme="futuristic_20s"] {
+  --font-main: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: 0.01em;
+}

@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { MessageList } from './MessageList';
 import { ConnectorForm } from './ConnectorForm';
 import { useAssistantStore, type ConnectorConfig } from '../stores/assistant';
@@ -10,6 +11,66 @@ import { clsx } from 'clsx';
 // Check if we're in Tauri
 function checkIsTauri(): boolean {
   return typeof window !== 'undefined' && ('__TAURI__' in window || '__TAURI_INTERNALS__' in window);
+}
+
+// Toast notification system
+interface Toast {
+  id: string;
+  message: string;
+  type: 'success' | 'error' | 'info';
+}
+
+function useToast() {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  const addToast = useCallback((message: string, type: Toast['type'] = 'info') => {
+    const id = crypto.randomUUID();
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 3000);
+  }, []);
+
+  return { toasts, addToast };
+}
+
+// Sound effects hook
+function useSoundEffects(enabled: boolean) {
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  const playSound = useCallback((frequency: number, duration: number, type: OscillatorType = 'sine') => {
+    if (!enabled) return;
+    try {
+      if (!audioContextRef.current) {
+        audioContextRef.current = new AudioContext();
+      }
+      const ctx = audioContextRef.current;
+      const oscillator = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
+      oscillator.frequency.value = frequency;
+      oscillator.type = type;
+      gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+
+      oscillator.start(ctx.currentTime);
+      oscillator.stop(ctx.currentTime + duration);
+    } catch (e) {
+      // Audio not available
+    }
+  }, [enabled]);
+
+  const playSend = useCallback(() => playSound(800, 0.1, 'square'), [playSound]);
+  const playReceive = useCallback(() => playSound(600, 0.15, 'sine'), [playSound]);
+  const playWakeWord = useCallback(() => {
+    playSound(400, 0.1, 'sine');
+    setTimeout(() => playSound(600, 0.1, 'sine'), 100);
+  }, [playSound]);
+
+  return { playSend, playReceive, playWakeWord };
 }
 
 export function AssistantWindow() {
@@ -24,6 +85,7 @@ export function AssistantWindow() {
     view,
     setView,
     settings,
+    clearMessages,
   } = useAssistantStore();
 
   const [inputValue, setInputValue] = useState('');
@@ -32,16 +94,42 @@ export function AssistantWindow() {
   const connectorRef = useRef<AssistantConnector | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const processingTranscriptionRef = useRef(false);
+  const lastMessageRef = useRef<string | null>(null);
 
   const [isTauri, setIsTauri] = useState(false);
+  const { toasts, addToast } = useToast();
+  const sounds = useSoundEffects(settings.soundEnabled ?? true);
+
   useEffect(() => {
     setIsTauri(checkIsTauri());
   }, []);
 
-  // Apply theme to body to handle global scrollbars and background
+  // Apply theme to body
   useEffect(() => {
     document.body.setAttribute('data-theme', settings.theme);
   }, [settings.theme]);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      // Escape - clear input or cancel
+      if (e.key === 'Escape') {
+        if (inputValue) {
+          setInputValue('');
+        } else if (status === 'listening') {
+          setStatus('idle');
+        }
+      }
+      // Ctrl+Enter - send (when input focused)
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        handleSendMessage();
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [inputValue, status, setStatus]);
 
   const hasWakeWordKey = !!import.meta.env.VITE_PICOVOICE_ACCESS_KEY;
   const shouldEnableNativeWakeWord = settings.wakeWordEnabled;
@@ -49,10 +137,11 @@ export function AssistantWindow() {
 
   const handleWakeWordDetected = useCallback(() => {
     if (status === 'idle') {
+      sounds.playWakeWord();
       setStatus('listening');
       inputRef.current?.focus();
     }
-  }, [status, setStatus]);
+  }, [status, setStatus, sounds]);
 
   const handleTranscriptionComplete = useCallback(async (text: string) => {
     if (processingTranscriptionRef.current) return;
@@ -63,6 +152,8 @@ export function AssistantWindow() {
     processingTranscriptionRef.current = true;
     streamingContentRef.current = '';
     setStreamingContent('');
+    lastMessageRef.current = text;
+    sounds.playSend();
     addMessage({ role: 'user', content: text });
     setStatus('thinking');
     try {
@@ -70,11 +161,12 @@ export function AssistantWindow() {
     } catch (error) {
       console.error(error);
       setStatus('error');
+      addToast('Transmission failed', 'error');
       addMessage({ role: 'assistant', content: 'Error: Transmission Failed.' });
     } finally {
       setTimeout(() => { processingTranscriptionRef.current = false; }, 500);
     }
-  }, [connected, addMessage, setStatus]);
+  }, [connected, addMessage, setStatus, sounds, addToast]);
 
   const handleVoiceCaptureCancelled = useCallback(() => {
     setStatus('idle');
@@ -90,7 +182,7 @@ export function AssistantWindow() {
     onWakeWordDetected: !isTauri && shouldEnableBrowserWakeWord ? handleWakeWordDetected : undefined,
   });
 
-  // Voice output using Web Speech API (British English preferred)
+  // Voice output using Web Speech API
   const speakRef = useRef<(text: string) => void>();
   speakRef.current = (text: string) => {
     if (!settings.voiceOutputEnabled || !window.speechSynthesis) return;
@@ -107,10 +199,11 @@ export function AssistantWindow() {
     window.speechSynthesis.speak(utterance);
   };
 
-  // Reconnection Logic
+  // Reconnection Logic with toast notifications
   const activeConfig = getActiveConnector();
   const reconnectAttemptRef = useRef(0);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const wasConnectedRef = useRef(false);
 
   useEffect(() => {
     if (!activeConfig) {
@@ -121,16 +214,29 @@ export function AssistantWindow() {
       try {
         if (connectorRef.current) await connectorRef.current.disconnect();
         const connector = await createConnector(activeConfig);
-        
+
         connector.setEventHandlers({
-          onConnect: () => { setConnected(true); reconnectAttemptRef.current = 0; },
-          onDisconnect: () => { 
-            setConnected(false); 
+          onConnect: () => {
+            setConnected(true);
+            reconnectAttemptRef.current = 0;
+            if (wasConnectedRef.current === false) {
+              addToast(`Connected to ${activeConfig.name}`, 'success');
+            } else {
+              addToast('Reconnected', 'success');
+            }
+            wasConnectedRef.current = true;
+          },
+          onDisconnect: () => {
+            setConnected(false);
+            if (wasConnectedRef.current) {
+              addToast('Connection lost', 'error');
+            }
             if (activeConfig.auth?.token && reconnectAttemptRef.current < 5) {
-                reconnectTimeoutRef.current = setTimeout(() => {
-                    reconnectAttemptRef.current++;
-                    initConnector(true);
-                }, 5000);
+              addToast(`Reconnecting... (${reconnectAttemptRef.current + 1}/5)`, 'info');
+              reconnectTimeoutRef.current = setTimeout(() => {
+                reconnectAttemptRef.current++;
+                initConnector(true);
+              }, 5000);
             }
           },
           onError: (err) => { console.error(err); if(!isRetry) setStatus('error'); },
@@ -140,8 +246,8 @@ export function AssistantWindow() {
           if (done) {
             const finalContent = streamingContentRef.current + (chunk || '');
             if (finalContent) {
+              sounds.playReceive();
               addMessage({ role: 'assistant', content: finalContent });
-              // Speak the response if enabled, otherwise just continue conversation
               if (settings.voiceOutputEnabled && window.speechSynthesis) {
                 speakRef.current?.(finalContent);
               } else {
@@ -162,13 +268,16 @@ export function AssistantWindow() {
         connectorRef.current = connector;
       } catch (error) {
         console.error(error);
-        if (!isRetry) setStatus('error');
+        if (!isRetry) {
+          setStatus('error');
+          addToast('Connection failed', 'error');
+        }
       }
     };
     initConnector();
-    return () => { 
-        if(reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current); 
-        connectorRef.current?.disconnect(); 
+    return () => {
+      if(reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+      connectorRef.current?.disconnect();
     };
   }, [activeConfig?.id]);
 
@@ -178,15 +287,31 @@ export function AssistantWindow() {
     streamingContentRef.current = '';
     setStreamingContent('');
     setInputValue('');
+    lastMessageRef.current = text;
+    sounds.playSend();
     addMessage({ role: 'user', content: text });
     setStatus('thinking');
     try {
       await connectorRef.current.sendMessage(text);
     } catch (error) {
       setStatus('error');
+      addToast('Send failed', 'error');
       addMessage({ role: 'assistant', content: 'Error: Transmission Failed.' });
     }
-  }, [inputValue, connected, addMessage, setStatus]);
+  }, [inputValue, connected, addMessage, setStatus, sounds, addToast]);
+
+  // Regenerate last message
+  const handleRegenerate = useCallback(async (messageId: string) => {
+    if (!lastMessageRef.current || !connectorRef.current || !connected) return;
+    setStatus('thinking');
+    sounds.playSend();
+    try {
+      await connectorRef.current.sendMessage(lastMessageRef.current);
+    } catch (error) {
+      setStatus('error');
+      addToast('Regenerate failed', 'error');
+    }
+  }, [connected, setStatus, sounds, addToast]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -196,38 +321,71 @@ export function AssistantWindow() {
   }, [handleSendMessage]);
 
   return (
-    <div className="h-screen w-screen bg-[var(--color-bg-base)] p-2 flex flex-col gap-2 font-[family-name:var(--font-main)] text-[var(--color-text-main)] overflow-hidden selection:bg-[var(--color-accent)] selection:text-black">
-      
+    <div className="h-screen w-screen bg-[var(--color-bg-base)] p-1 sm:p-2 flex flex-col gap-1 sm:gap-2 font-[family-name:var(--font-main)] text-[var(--color-text-main)] overflow-hidden selection:bg-[var(--color-accent)] selection:text-black">
+
+      {/* Toast Notifications */}
+      <div className="toast-container">
+        <AnimatePresence>
+          {toasts.map(toast => (
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, x: 50 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 50 }}
+              className={clsx('toast', `toast-${toast.type}`)}
+            >
+              {toast.message}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {/* Conversation Mode Indicator */}
+      {nativeWakeWord.isInConversation && (
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="absolute top-2 left-1/2 -translate-x-1/2 z-50 conversation-indicator"
+        >
+          <span className="w-2 h-2 bg-current rounded-full animate-pulse" />
+          CONVERSATION MODE
+        </motion.div>
+      )}
+
       {/* Main Container: Sidebar + Chat */}
-      <div className="flex-1 flex gap-2 min-h-0">
-        
-        {/* Sidebar: Playlist/History */}
-        <div className="w-64 flex flex-col winamp-window shrink-0">
+      <div className="flex-1 flex gap-1 sm:gap-2 min-h-0">
+
+        {/* Sidebar: Playlist/History - hidden on small screens */}
+        <div className="hidden md:flex w-48 lg:w-64 flex-col winamp-window shrink-0">
           <TitleBar title="SYSTEM LOG" active={true} />
           <div className="flex-1 overflow-y-auto p-1 winamp-inset m-1">
-             {/* Placeholder List */}
              <div className="text-sm space-y-1">
-                <div className="cursor-pointer hover:bg-[var(--color-accent)] hover:text-black px-1">01. {activeConfig?.name || 'Local'}</div>
-                <div className="cursor-pointer hover:bg-[var(--color-accent)] hover:text-black px-1 opacity-50">02. Saved Session A</div>
-                <div className="cursor-pointer hover:bg-[var(--color-accent)] hover:text-black px-1 opacity-50">03. Debug Log</div>
+                <div className="cursor-pointer hover:bg-[var(--color-accent)] hover:text-black px-1 truncate">01. {activeConfig?.name || 'Local'}</div>
+                <div className="text-xs opacity-50 px-1 mt-2 border-t border-dashed border-[var(--color-border-light)] pt-1">
+                  {messages.length} messages
+                </div>
              </div>
           </div>
           <div className="h-7 flex justify-between px-2 items-center text-sm bg-[var(--color-border-dark)] border-t border-[var(--color-border-light)] text-[var(--color-text-muted)]">
              <button onClick={() => setView('settings')} className="hover:text-[var(--color-text-main)]">[ OPTS ]</button>
-             <span>{messages.length} TRK</span>
+             <button onClick={() => clearMessages()} className="hover:text-red-500 text-xs">[ CLR ]</button>
           </div>
         </div>
 
         {/* Main Window: Chat */}
         <div className="flex-1 flex flex-col winamp-window min-w-0">
           <TitleBar title={`MAIN VISUALIZATION - ${activeConfig?.name?.toUpperCase() || 'OFFLINE'}`} active={view === 'main'} />
-          
+
           {view === 'main' ? (
             <div className="flex-1 relative m-1 winamp-inset flex flex-col overflow-hidden">
                 <div className="flex-1 overflow-hidden">
-                    <MessageList messages={messages} isThinking={status === 'thinking'} />
+                    <MessageList
+                      messages={messages}
+                      isThinking={status === 'thinking'}
+                      onRegenerate={handleRegenerate}
+                    />
                 </div>
-                {/* Streaming Preview Overlay */}
+                {/* Streaming Preview */}
                 {streamingContent && (
                     <div className="p-3 border-t border-[var(--color-accent)] bg-[var(--color-bg-inset)] text-[var(--color-text-main)] text-sm crt-text">
                         {streamingContent}
@@ -244,33 +402,41 @@ export function AssistantWindow() {
       </div>
 
       {/* Control Deck: Input */}
-      <div className="h-24 winamp-window flex flex-col shrink-0">
+      <div className="min-h-[80px] sm:min-h-[96px] winamp-window flex flex-col shrink-0">
         <TitleBar title="CONTROLS" active={true} />
-        
-        <div className="flex-1 p-2 flex gap-4 items-center">
-            {/* Status Display (Bitrate styled) */}
-            <div className="w-36 h-full bg-[var(--color-bg-inset)] border border-[var(--color-border-light)] p-2 flex flex-col justify-center gap-1 text-[var(--color-text-secondary)]">
-                 <div className="flex justify-between text-sm">
+
+        <div className="flex-1 p-1 sm:p-2 flex gap-2 sm:gap-4 items-center overflow-hidden">
+            {/* Status Display */}
+            <div className="hidden sm:flex w-28 lg:w-36 h-full bg-[var(--color-bg-inset)] border border-[var(--color-border-light)] p-1 sm:p-2 flex-col justify-center gap-1 text-[var(--color-text-secondary)] shrink-0">
+                 <div className="flex justify-between text-xs sm:text-sm">
                     <span>STAT:</span>
-                    <span className={connected ? "text-[var(--color-text-main)]" : "text-red-500"}>{connected ? "ONLINE" : "OFFLN"}</span>
+                    <span className={connected ? "text-[var(--color-text-main)]" : "text-red-500"}>{connected ? "ON" : "OFF"}</span>
                  </div>
-                 <div className="flex justify-between text-sm">
+                 <div className="flex justify-between text-xs sm:text-sm">
                     <span>MODE:</span>
-                    <span>{status.toUpperCase()}</span>
+                    <span className="truncate max-w-[60px]">{status.toUpperCase()}</span>
                  </div>
                  <div className="h-2 w-full bg-[var(--color-border-dark)] mt-1 relative overflow-hidden">
-                    {/* Fake visualizer bar */}
                     {(status === 'listening' || status === 'thinking' || status === 'speaking') && (
                         <div className="absolute inset-y-0 left-0 bg-[var(--color-accent)] w-full animate-pulse opacity-50"/>
                     )}
                  </div>
             </div>
 
-            {/* Input Field (Seek Bar styled) */}
-            <div className="flex-1 h-full flex flex-col justify-center gap-1">
-                <div className="text-sm text-[var(--color-text-secondary)] flex justify-between">
-                    <span>INPUT STREAM</span>
-                    <span>{inputValue.length} CHARS</span>
+            {/* Mobile status indicator */}
+            <div className="sm:hidden w-8 h-8 flex items-center justify-center shrink-0">
+                <div className={clsx(
+                    "w-3 h-3 rounded-full",
+                    connected ? "bg-[var(--color-accent)]" : "bg-red-500",
+                    (status === 'listening' || status === 'thinking' || status === 'speaking') && "animate-pulse"
+                )} />
+            </div>
+
+            {/* Input Field */}
+            <div className="flex-1 h-full flex flex-col justify-center gap-1 min-w-0">
+                <div className="hidden sm:flex text-xs sm:text-sm text-[var(--color-text-secondary)] justify-between">
+                    <span>INPUT {nativeWakeWord.isInConversation && '(CONV)'}</span>
+                    <span className="text-[10px] opacity-50">Ctrl+Enter | Esc</span>
                 </div>
                 <input
                     ref={inputRef}
@@ -279,36 +445,39 @@ export function AssistantWindow() {
                     onChange={(e) => setInputValue(e.target.value)}
                     onKeyDown={handleKeyDown}
                     disabled={!connected || status === 'thinking'}
-                    className="w-full h-10 bg-[var(--color-bg-inset)] border border-[var(--color-border-light)] text-[var(--color-text-main)] font-[family-name:var(--font-main)] px-3 focus:outline-none focus:border-[var(--color-accent)] disabled:opacity-50 text-base placeholder-[var(--color-text-muted)]"
-                    placeholder={connected ? "Type command..." : "Waiting for connection..."}
+                    className="w-full h-8 sm:h-10 bg-[var(--color-bg-inset)] border border-[var(--color-border-light)] text-[var(--color-text-main)] font-[family-name:var(--font-main)] px-2 sm:px-3 focus:outline-none focus:border-[var(--color-accent)] disabled:opacity-50 text-sm sm:text-base placeholder-[var(--color-text-muted)]"
+                    placeholder={connected ? "Type..." : "Offline..."}
                 />
             </div>
 
-            {/* Play/Send Buttons */}
-            <div className="flex gap-1 h-full items-center pt-3">
-                 <WinampButton 
-                    label="PREV" 
-                    icon="<<" 
-                    onClick={() => {}} 
-                 />
-                 <WinampButton 
-                    label="PLAY" 
-                    icon="SEND" 
-                    primary 
-                    onClick={handleSendMessage} 
+            {/* Buttons */}
+            <div className="flex gap-1 h-full items-center shrink-0">
+                 <WinampButton
+                    label="SEND"
+                    icon=">"
+                    primary
+                    onClick={handleSendMessage}
                     disabled={!inputValue.trim() || !connected}
                  />
-                 <WinampButton 
-                    label="STOP" 
-                    icon="■" 
-                    onClick={() => setStatus('idle')} // Manual stop
-                 />
-                 <WinampButton 
-                    label="MIC" 
-                    icon={status === 'listening' ? "ON" : "MIC"} 
-                    active={status === 'listening'}
-                    onClick={() => setStatus(status === 'listening' ? 'idle' : 'listening')}
-                 />
+                 <div className="hidden sm:flex gap-1">
+                     <WinampButton
+                        label="STOP"
+                        icon="■"
+                        onClick={() => setStatus('idle')}
+                     />
+                     <WinampButton
+                        label="MIC"
+                        icon={status === 'listening' ? "ON" : "MIC"}
+                        active={status === 'listening'}
+                        onClick={() => setStatus(status === 'listening' ? 'idle' : 'listening')}
+                     />
+                 </div>
+                 <button
+                    onClick={() => setView(view === 'settings' ? 'main' : 'settings')}
+                    className="md:hidden w-8 h-8 flex items-center justify-center border border-[var(--color-border-light)] bg-[var(--color-bg-inset)] text-[var(--color-text-main)]"
+                 >
+                    {view === 'settings' ? 'X' : '⚙'}
+                 </button>
             </div>
         </div>
       </div>
@@ -321,7 +490,7 @@ function TitleBar({ title, active }: { title: string; active?: boolean }) {
         <div className={clsx("winamp-titlebar", active && "winamp-titlebar-active")}>
             <div className="flex items-center gap-1">
                 <div className="w-2 h-2 bg-[var(--color-border-light)] border border-black shadow-inner"/>
-                <span>{title}</span>
+                <span className="truncate">{title}</span>
             </div>
             <div className="flex gap-0.5">
                 <div className="w-3 h-3 bg-[var(--color-border-light)] border border-white border-b-black border-r-black flex items-center justify-center text-[8px] text-black font-bold cursor-pointer hover:bg-[#888]">_</div>
@@ -337,14 +506,14 @@ function WinampButton({ label, icon, primary, active, disabled, onClick }: any) 
             onClick={onClick}
             disabled={disabled}
             className={clsx(
-                "h-10 min-w-[40px] px-3 flex flex-col items-center justify-center border border-b-black border-r-black border-t-white border-l-white bg-gradient-to-b from-[var(--color-border-light)] to-[var(--color-border-dark)] active:border-t-black active:border-l-black active:border-b-white active:border-r-white",
-                primary && "w-14",
+                "h-8 sm:h-10 min-w-[32px] sm:min-w-[40px] px-2 sm:px-3 flex flex-col items-center justify-center border border-b-black border-r-black border-t-white border-l-white bg-gradient-to-b from-[var(--color-border-light)] to-[var(--color-border-dark)] active:border-t-black active:border-l-black active:border-b-white active:border-r-white",
+                primary && "w-10 sm:w-14",
                 active && "bg-gradient-to-b from-[var(--color-accent)] to-[var(--color-accent-dim)] border-t-black border-l-black",
                 disabled && "opacity-50 cursor-not-allowed"
             )}
         >
-            <span className={clsx("text-xs leading-none mb-0.5", active ? "text-black" : "text-[#aaa]")}>{label}</span>
-            <span className={clsx("font-bold text-sm leading-none", active ? "text-black" : "text-[#fff]")}>{icon}</span>
+            <span className={clsx("text-[10px] sm:text-xs leading-none mb-0.5 hidden sm:block", active ? "text-black" : "text-[#aaa]")}>{label}</span>
+            <span className={clsx("font-bold text-xs sm:text-sm leading-none", active ? "text-black" : "text-[#fff]")}>{icon}</span>
         </button>
     );
 }
@@ -364,17 +533,12 @@ function SettingsView({ onBack }: { onBack: () => void }) {
   const [editingConnector, setEditingConnector] = useState<ConnectorConfig | null>(null);
 
   const handleAddConnector = (config: Omit<ConnectorConfig, 'id'>) => {
-    addConnector({
-      ...config,
-      id: crypto.randomUUID(),
-    });
+    addConnector({ ...config, id: crypto.randomUUID() });
     setShowForm(false);
   };
 
   const handleUpdateConnector = (config: Omit<ConnectorConfig, 'id'> & { id?: string }) => {
-    if (config.id) {
-      updateConnector(config.id, config);
-    }
+    if (config.id) updateConnector(config.id, config);
     setEditingConnector(null);
   };
 
@@ -403,12 +567,12 @@ function SettingsView({ onBack }: { onBack: () => void }) {
   return (
     <div className="p-4 text-[var(--color-text-main)] font-[family-name:var(--font-main)] space-y-4">
       <h2 className="text-lg border-b border-[var(--color-accent)] pb-2 mb-4">CONFIG.SYS</h2>
-      
+
       <div className="space-y-4">
         {/* Theme Selector */}
         <div className="flex items-center gap-2">
              <span className="w-32 text-xs">SKIN SELECT:</span>
-             <select 
+             <select
                 value={settings.theme}
                 onChange={(e) => updateSettings({ theme: e.target.value as any })}
                 className="bg-[var(--color-bg-inset)] text-[var(--color-text-main)] border border-[var(--color-border-light)] text-xs p-1"
@@ -441,6 +605,15 @@ function SettingsView({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="flex items-center gap-2">
+             <span className="w-32 text-xs">SOUNDS:</span>
+             <button
+                onClick={() => updateSettings({ soundEnabled: !(settings.soundEnabled ?? true) })}
+                className={clsx("w-4 h-4 border", (settings.soundEnabled ?? true) ? "bg-[var(--color-accent)]" : "bg-[var(--color-bg-inset)]")}
+             />
+             <span className="text-xs">{(settings.soundEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
+        </div>
+
+        <div className="flex items-center gap-2">
              <span className="w-32 text-xs">HOTKEY:</span>
              <span className="bg-[var(--color-bg-base)] px-2 py-1 text-xs border border-[var(--color-border-light)]">{settings.hotkey}</span>
         </div>
@@ -462,10 +635,10 @@ function SettingsView({ onBack }: { onBack: () => void }) {
                 </div>
             ))}
         </div>
-        
+
         <div className="flex gap-2">
-             <button 
-                onClick={() => setShowForm(true)} 
+             <button
+                onClick={() => setShowForm(true)}
                 className="flex-1 py-1 border border-[var(--color-accent)] border-dashed hover:bg-[var(--color-bg-inset)] text-xs"
              >
                 + ADD MODULE
