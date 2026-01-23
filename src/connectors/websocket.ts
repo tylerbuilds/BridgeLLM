@@ -43,11 +43,17 @@ export class WebSocketConnector extends BaseConnector {
         this.ws.onopen = () => {
           // Security: Send auth token as first message instead of URL param.
           // This prevents tokens from appearing in server logs and proxy logs.
-          if (this._config.auth?.type === 'bearer' && this._config.auth.token) {
-            this.ws?.send(JSON.stringify({
-              type: 'auth',
-              token: this._config.auth.token,
-            }));
+          if (this._config.auth?.type === 'bearer') {
+            if (this._config.auth.token) {
+              this.ws?.send(JSON.stringify({
+                type: 'auth',
+                token: this._config.auth.token,
+              }));
+            } else {
+              // Token is missing (likely stripped from localStorage for security)
+              // Log warning but don't fail - server will handle auth error
+              console.warn('WebSocket: Bearer auth configured but token is missing. Please re-enter credentials in settings.');
+            }
           }
 
           this._isConnected = true;

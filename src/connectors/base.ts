@@ -65,21 +65,4 @@ export abstract class BaseConnector implements AssistantConnector {
   }
 }
 
-// Import connectors directly (avoid circular dependencies with barrel exports)
-import { WebSocketConnector } from './websocket';
-import { RestConnector } from './rest';
-import { MCPConnector } from './mcp';
-
-// Factory function to create connectors based on type
-export function createConnector(config: ConnectorConfig): AssistantConnector {
-  switch (config.type) {
-    case 'websocket':
-      return new WebSocketConnector(config);
-    case 'rest':
-      return new RestConnector(config);
-    case 'mcp':
-      return new MCPConnector(config);
-    default:
-      throw new Error(`Unknown connector type: ${config.type}`);
-  }
-}
+// Note: createConnector factory is in ./index.ts to avoid circular dependencies

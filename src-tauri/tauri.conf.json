@@ -47,7 +47,5 @@
     "shortDescription": "Universal AI assistant that plugs into any backend",
     "longDescription": "A cross-platform desktop assistant that can connect to any AI assistant backend via MCP, WebSocket, or REST API."
   },
-  "plugins": {
-    "global-shortcut": {}
-  }
+  "plugins": {}
 }

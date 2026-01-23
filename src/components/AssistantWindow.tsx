@@ -53,6 +53,16 @@ export function AssistantWindow() {
 
   // Initialize connector when active connector changes
   const activeConfig = getActiveConnector();
+  const [authWarning, setAuthWarning] = useState(false);
+
+  // Check if auth token is missing (stripped for security on reload)
+  useEffect(() => {
+    if (activeConfig?.auth?.type === 'bearer' && !activeConfig.auth.token) {
+      setAuthWarning(true);
+    } else {
+      setAuthWarning(false);
+    }
+  }, [activeConfig]);
 
   useEffect(() => {
     if (!activeConfig) {
@@ -67,14 +77,21 @@ export function AssistantWindow() {
           await connectorRef.current.disconnect();
         }
 
-        const connector = createConnector(activeConfig);
+        const connector = await createConnector(activeConfig);
 
         connector.setEventHandlers({
           onConnect: () => setConnected(true),
           onDisconnect: () => setConnected(false),
           onError: (error) => {
             console.error('Connector error:', error);
-            setStatus('error');
+            // Don't set permanent error state for transient errors
+            // Just log and let user retry
+            if (status !== 'thinking') {
+              // Only show error if we're not in the middle of processing
+              setStatus('error');
+              // Reset to idle after a moment so user can retry
+              setTimeout(() => setStatus('idle'), 3000);
+            }
           },
         });
 
@@ -99,6 +116,8 @@ export function AssistantWindow() {
       } catch (error) {
         console.error('Failed to connect:', error);
         setStatus('error');
+        // Reset to idle after showing error
+        setTimeout(() => setStatus('idle'), 3000);
       }
     };
 
@@ -157,6 +176,13 @@ export function AssistantWindow() {
           {activeConfig?.name || 'Plug-In Assistant'}
         </h1>
         <div className="flex items-center gap-2">
+          {/* Auth Warning Indicator */}
+          {authWarning && (
+            <div className="flex items-center gap-1.5" title="API key required - click settings to re-enter">
+              <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+              <span className="text-xs text-amber-400">Auth needed</span>
+            </div>
+          )}
           {/* Wake Word Status Indicator */}
           {settings.wakeWordEnabled && isWakeWordSupported && (
             <WakeWordStatus
