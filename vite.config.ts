@@ -29,5 +29,11 @@ export default defineConfig(async () => ({
       // 3. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],
     },
+    headers: {
+      // Optional: Enables SharedArrayBuffer for Porcupine multithreading
+      // Using credentialless to avoid blocking cross-origin resources
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "credentialless",
+    },
   },
 }));

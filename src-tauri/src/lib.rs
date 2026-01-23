@@ -1,9 +1,22 @@
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Emitter, Manager, Runtime,
+    Emitter, Manager, Runtime, AppHandle,
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use std::thread;
+
+mod wake_word;
+
+// Global state for wake word detection
+static WAKE_WORD_RUNNING: std::sync::OnceLock<Arc<AtomicBool>> = std::sync::OnceLock::new();
+
+fn get_wake_word_running() -> Arc<AtomicBool> {
+    WAKE_WORD_RUNNING
+        .get_or_init(|| Arc::new(AtomicBool::new(false)))
+        .clone()
+}
 
 #[derive(Clone, serde::Serialize)]
 struct AssistantState {
@@ -24,6 +37,46 @@ fn set_assistant_status(status: String) -> Result<(), String> {
     // TODO: Update tray icon based on status
     println!("Assistant status changed to: {}", status);
     Ok(())
+}
+
+#[tauri::command]
+fn start_wake_word(app_handle: AppHandle, model_path: String) -> Result<(), String> {
+    println!("[WakeWord] start_wake_word command called with model_path: {}", model_path);
+
+    let running = get_wake_word_running();
+
+    // Check if already running
+    if running.load(Ordering::Relaxed) {
+        println!("[WakeWord] Already running, skipping");
+        return Ok(());
+    }
+
+    running.store(true, Ordering::Relaxed);
+    println!("[WakeWord] Starting wake word detection...");
+
+    wake_word::start_wake_word_detection(app_handle, model_path, running)?;
+
+    println!("[WakeWord] Detection started successfully");
+    Ok(())
+}
+
+#[tauri::command]
+fn stop_wake_word() -> Result<(), String> {
+    let running = get_wake_word_running();
+    wake_word::stop_wake_word_detection(running);
+    Ok(())
+}
+
+#[tauri::command]
+fn is_wake_word_running() -> bool {
+    get_wake_word_running().load(Ordering::Relaxed)
+}
+
+// Test command to manually trigger wake word detection with default model
+#[tauri::command]
+fn test_wake_word(app_handle: AppHandle) -> Result<(), String> {
+    let model_path = "/mnt/data/projects/plug-in-assistant/models/vosk-model-small-en-us-0.15".to_string();
+    start_wake_word(app_handle, model_path)
 }
 
 fn create_tray_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<Menu<R>, tauri::Error> {
@@ -132,7 +185,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_assistant_state,
-            set_assistant_status
+            set_assistant_status,
+            start_wake_word,
+            stop_wake_word,
+            is_wake_word_running,
+            test_wake_word
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -6,7 +6,15 @@ import { ConnectorForm } from './ConnectorForm';
 import { useAssistantStore, type ConnectorConfig } from '../stores/assistant';
 import { createConnector, type AssistantConnector } from '../connectors';
 import { useWakeWord } from '../hooks/useWakeWord';
+import { useNativeWakeWord } from '../hooks/useNativeWakeWord';
 import { WakeWordDetector } from '../voice/WakeWordDetector';
+
+// Check if we're in Tauri (v2 uses __TAURI__ or isTauri global)
+// Must be a function to check at runtime, not at module load time
+function checkIsTauri(): boolean {
+  const result = typeof window !== 'undefined' && ('__TAURI__' in window || '__TAURI_INTERNALS__' in window);
+  return result;
+}
 import { clsx } from 'clsx';
 
 export function AssistantWindow() {
@@ -25,12 +33,28 @@ export function AssistantWindow() {
 
   const [inputValue, setInputValue] = useState('');
   const [streamingContent, setStreamingContent] = useState('');
+  const streamingContentRef = useRef(''); // Ref to track streaming content for closure
   const connectorRef = useRef<AssistantConnector | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const processingTranscriptionRef = useRef(false); // Guard against double transcription processing
 
-  // Wake word detection - only initialize if enabled AND access key is present
+  // Check if we're in Tauri (must be done inside component for proper timing)
+  const [isTauri, setIsTauri] = useState(false);
+  useEffect(() => {
+    const result = checkIsTauri();
+    console.log('[AssistantWindow] isTauri check:', result, {
+      __TAURI__: typeof window !== 'undefined' && '__TAURI__' in window,
+      __TAURI_INTERNALS__: typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window,
+    });
+    setIsTauri(result);
+  }, []);
+
+  // Wake word detection
+  // Native (Vosk in Rust) doesn't need an access key
+  // Browser (Picovoice) requires VITE_PICOVOICE_ACCESS_KEY
   const hasWakeWordKey = !!import.meta.env.VITE_PICOVOICE_ACCESS_KEY;
-  const shouldEnableWakeWord = settings.wakeWordEnabled && hasWakeWordKey;
+  const shouldEnableNativeWakeWord = settings.wakeWordEnabled; // No key needed for Vosk
+  const shouldEnableBrowserWakeWord = settings.wakeWordEnabled && hasWakeWordKey;
 
   const handleWakeWordDetected = useCallback((keyword: string) => {
     console.log('Wake word detected:', keyword);
@@ -42,17 +66,77 @@ export function AssistantWindow() {
     }
   }, [status, setStatus]);
 
-  const {
-    isListening: isWakeWordListening,
-    isInitializing: isWakeWordInitializing,
-    error: wakeWordError,
-    isSupported: isWakeWordSupported,
-  } = useWakeWord({
-    onWakeWordDetected: shouldEnableWakeWord ? handleWakeWordDetected : undefined,
-    onError: shouldEnableWakeWord ? (error) => {
-      console.error('Wake word error:', error);
+  // Handle transcription complete - automatically send to connector
+  const handleTranscriptionComplete = useCallback(async (text: string) => {
+    console.log('Transcription complete:', text);
+
+    // Guard against double processing (events can sometimes fire twice)
+    if (processingTranscriptionRef.current) {
+      console.log('Already processing transcription, skipping duplicate');
+      return;
+    }
+
+    if (!text.trim() || !connectorRef.current || !connected) {
+      setStatus('idle');
+      return;
+    }
+
+    processingTranscriptionRef.current = true;
+
+    // Reset streaming state
+    streamingContentRef.current = '';
+    setStreamingContent('');
+
+    // Add user message and send to connector
+    addMessage({ role: 'user', content: text });
+    setStatus('thinking');
+
+    try {
+      await connectorRef.current.sendMessage(text);
+    } catch (error) {
+      console.error('Failed to send transcription:', error);
+      setStatus('error');
+      addMessage({
+        role: 'assistant',
+        content: 'Sorry, I encountered an error. Please try again.',
+      });
+    } finally {
+      // Reset the guard after a short delay to allow for next command
+      setTimeout(() => {
+        processingTranscriptionRef.current = false;
+      }, 500);
+    }
+  }, [connected, addMessage, setStatus]);
+
+  // Handle voice capture cancelled
+  const handleVoiceCaptureCancelled = useCallback(() => {
+    console.log('Voice capture cancelled - no speech detected');
+    setStatus('idle');
+  }, [setStatus]);
+
+  // Use native (Rust/Vosk) wake word in Tauri, browser-based (Picovoice) in web
+  const nativeWakeWord = useNativeWakeWord({
+    onWakeWordDetected: isTauri && shouldEnableNativeWakeWord ? handleWakeWordDetected : undefined,
+    onTranscriptionComplete: isTauri && shouldEnableNativeWakeWord ? handleTranscriptionComplete : undefined,
+    onVoiceCaptureCancelled: isTauri && shouldEnableNativeWakeWord ? handleVoiceCaptureCancelled : undefined,
+    onError: isTauri && shouldEnableNativeWakeWord ? (error) => {
+      console.error('Native wake word error:', error);
     } : undefined,
   });
+
+  const browserWakeWord = useWakeWord({
+    onWakeWordDetected: !isTauri && shouldEnableBrowserWakeWord ? handleWakeWordDetected : undefined,
+    onError: !isTauri && shouldEnableBrowserWakeWord ? (error) => {
+      console.error('Browser wake word error:', error);
+    } : undefined,
+  });
+
+  // Use the appropriate wake word state based on environment
+  const isWakeWordListening = isTauri ? nativeWakeWord.isListening : browserWakeWord.isListening;
+  const isWakeWordCapturing = isTauri ? nativeWakeWord.isCapturing : false;
+  const isWakeWordInitializing = isTauri ? nativeWakeWord.isInitializing : browserWakeWord.isInitializing;
+  const wakeWordError = isTauri ? (nativeWakeWord.error ? { code: 'native_error' as const, message: nativeWakeWord.error } : null) : browserWakeWord.error;
+  const isWakeWordSupported = isTauri ? true : browserWakeWord.isSupported;
 
   // Initialize connector when active connector changes
   const activeConfig = getActiveConnector();
@@ -104,17 +188,22 @@ export function AssistantWindow() {
 
         connector.onChunk((chunk, done) => {
           if (done) {
-            // Add the final message
-            if (streamingContent || chunk) {
+            // Add the final message using ref (avoids stale closure)
+            const finalContent = streamingContentRef.current + (chunk || '');
+            if (finalContent) {
               addMessage({
                 role: 'assistant',
-                content: streamingContent + chunk,
+                content: finalContent,
               });
-              setStreamingContent('');
             }
+            // Reset streaming state
+            streamingContentRef.current = '';
+            setStreamingContent('');
             setStatus('idle');
           } else {
-            setStreamingContent((prev) => prev + chunk);
+            // Accumulate chunks
+            streamingContentRef.current += chunk;
+            setStreamingContent(streamingContentRef.current);
           }
         });
 
@@ -138,6 +227,10 @@ export function AssistantWindow() {
   const handleSendMessage = useCallback(async () => {
     const text = inputValue.trim();
     if (!text || !connectorRef.current || !connected) return;
+
+    // Reset streaming state before new message
+    streamingContentRef.current = '';
+    setStreamingContent('');
 
     setInputValue('');
     addMessage({ role: 'user', content: text });
@@ -190,12 +283,14 @@ export function AssistantWindow() {
               <span className="text-xs text-amber-400">Auth needed</span>
             </div>
           )}
-          {/* Wake Word Status Indicator - only show if we have the access key */}
-          {settings.wakeWordEnabled && isWakeWordSupported && hasWakeWordKey && (
+          {/* Wake Word Status Indicator - only show when actively listening (hide errors) */}
+          {/* In Tauri (Vosk), no API key needed. In browser (Picovoice), key required. */}
+          {((isTauri && shouldEnableNativeWakeWord) || (!isTauri && shouldEnableBrowserWakeWord)) && isWakeWordSupported && (isWakeWordListening || isWakeWordCapturing) && (
             <WakeWordStatus
               isListening={isWakeWordListening}
+              isCapturing={isWakeWordCapturing}
               isInitializing={isWakeWordInitializing}
-              error={wakeWordError}
+              error={null}
             />
           )}
           <ConnectionStatus connected={connected} />
@@ -322,17 +417,25 @@ function ConnectionStatus({ connected }: { connected: boolean }) {
 
 interface WakeWordStatusProps {
   isListening: boolean;
+  isCapturing?: boolean;
   isInitializing: boolean;
   error: { code: string; message: string } | null;
 }
 
-function WakeWordStatus({ isListening, isInitializing, error }: WakeWordStatusProps) {
+function WakeWordStatus({ isListening, isCapturing, isInitializing, error }: WakeWordStatusProps) {
   const getStatusInfo = () => {
     if (error) {
       return {
         color: 'bg-red-500',
         text: 'Error',
         title: error.message,
+      };
+    }
+    if (isCapturing) {
+      return {
+        color: 'bg-green-500 animate-pulse',
+        text: 'Speak now...',
+        title: 'Capturing voice command',
       };
     }
     if (isInitializing) {
@@ -363,7 +466,7 @@ function WakeWordStatus({ isListening, isInitializing, error }: WakeWordStatusPr
       <div className={clsx('w-2 h-2 rounded-full', color)} />
       <span className="text-xs text-neutral-500">{text}</span>
       {/* Microphone icon indicator */}
-      <MicIcon className={clsx('w-3.5 h-3.5', error ? 'text-red-400' : isListening ? 'text-cyan-400' : 'text-neutral-500')} />
+      <MicIcon className={clsx('w-3.5 h-3.5', error ? 'text-red-400' : isCapturing ? 'text-green-400' : isListening ? 'text-cyan-400' : 'text-neutral-500')} />
     </div>
   );
 }
@@ -386,6 +489,21 @@ function SettingsView({ onBack }: { onBack: () => void }) {
     removeConnector,
     setActiveConnector,
   } = useAssistantStore();
+
+  // Check if we're in Tauri
+  const [isTauri, setIsTauri] = useState(false);
+  useEffect(() => {
+    setIsTauri(checkIsTauri());
+  }, []);
+
+  // Wake word hook for SettingsView - use native in Tauri
+  const nativeWakeWord = useNativeWakeWord({
+    onWakeWordDetected: isTauri ? (keyword) => console.log('[SettingsView] Wake word:', keyword) : undefined,
+  });
+
+  // Derived wake word state
+  const isWakeWordListening = nativeWakeWord.isListening;
+  const isWakeWordInitializing = nativeWakeWord.isInitializing;
 
   const [showForm, setShowForm] = useState(false);
   const [editingConnector, setEditingConnector] = useState<ConnectorConfig | null>(null);
@@ -467,7 +585,12 @@ function SettingsView({ onBack }: { onBack: () => void }) {
 
       {/* Wake Word Settings */}
       <section className="space-y-3">
-        <h3 className="text-sm font-medium text-neutral-400">Voice Activation</h3>
+        <h3 className="text-sm font-medium text-neutral-400">
+          Voice Activation
+          <span className={`ml-2 text-xs px-1.5 py-0.5 rounded ${isTauri ? 'bg-green-600' : 'bg-blue-600'}`}>
+            {isTauri ? 'Native (Tauri)' : 'Browser'}
+          </span>
+        </h3>
         <div className="space-y-3">
           <label className="flex items-center justify-between">
             <span className="text-sm">Enable Wake Word</span>
@@ -484,11 +607,11 @@ function SettingsView({ onBack }: { onBack: () => void }) {
               <select
                 value={settings.wakeWord.toLowerCase()}
                 onChange={(e) => updateSettings({ wakeWord: e.target.value })}
-                className="px-3 py-1.5 rounded-lg bg-surface border border-neutral-700 text-sm"
+                className="px-3 py-1.5 rounded-lg bg-neutral-800 border border-neutral-600 text-sm text-white"
                 disabled={!settings.wakeWordEnabled}
               >
                 {WakeWordDetector.getAvailableKeywords().map((keyword) => (
-                  <option key={keyword} value={keyword}>
+                  <option key={keyword} value={keyword} className="bg-neutral-800 text-white">
                     {keyword.charAt(0).toUpperCase() + keyword.slice(1)}
                   </option>
                 ))}
@@ -505,7 +628,8 @@ function SettingsView({ onBack }: { onBack: () => void }) {
               </p>
             </div>
           )}
-          {settings.wakeWordEnabled && !import.meta.env.VITE_PICOVOICE_ACCESS_KEY && (
+          {/* Show warning only in browser when Picovoice key is missing */}
+          {!isTauri && settings.wakeWordEnabled && !import.meta.env.VITE_PICOVOICE_ACCESS_KEY && (
             <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
               <p className="text-xs text-amber-400">
                 Picovoice access key not configured. Add VITE_PICOVOICE_ACCESS_KEY to your environment variables.
@@ -519,6 +643,61 @@ function SettingsView({ onBack }: { onBack: () => void }) {
                   console.picovoice.ai
                 </a>
               </p>
+            </div>
+          )}
+          {/* Wake Word Debug Status - always show in Tauri for debugging */}
+          {(isTauri || (settings.wakeWordEnabled && import.meta.env.VITE_PICOVOICE_ACCESS_KEY)) && (
+            <div className="p-2 rounded-lg bg-neutral-800 border border-neutral-700">
+              <p className="text-xs text-neutral-300">
+                <strong>Wake Word Status:</strong>{' '}
+                {isTauri
+                  ? (isWakeWordListening
+                    ? 'Native (Vosk) listening... Say "Computer"'
+                    : isWakeWordInitializing
+                      ? 'Initializing Vosk...'
+                      : nativeWakeWord.error
+                        ? `Error: ${nativeWakeWord.error}`
+                        : 'Ready to start')
+                  : 'Picovoice configured. Allow microphone access when prompted.'
+                }
+              </p>
+              {!isTauri && import.meta.env.VITE_PICOVOICE_ACCESS_KEY && (
+                <p className="text-xs text-neutral-500 mt-1">
+                  Key: {import.meta.env.VITE_PICOVOICE_ACCESS_KEY?.slice(0, 10)}...
+                </p>
+              )}
+              {/* Debug buttons for Tauri */}
+              {isTauri && (
+                <div className="mt-2 flex gap-2">
+                  <button
+                    onClick={async () => {
+                      try {
+                        const { invoke } = await import('@tauri-apps/api/core');
+                        console.log('[Debug] Calling test_wake_word...');
+                        await invoke('test_wake_word');
+                        console.log('[Debug] test_wake_word succeeded');
+                      } catch (e) {
+                        console.error('[Debug] test_wake_word failed:', e);
+                      }
+                    }}
+                    className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 rounded"
+                  >
+                    Test Start
+                  </button>
+                  <button
+                    onClick={() => nativeWakeWord.start()}
+                    className="px-2 py-1 text-xs bg-green-600 hover:bg-green-500 rounded"
+                  >
+                    Hook Start
+                  </button>
+                  <button
+                    onClick={() => nativeWakeWord.stop()}
+                    className="px-2 py-1 text-xs bg-red-600 hover:bg-red-500 rounded"
+                  >
+                    Stop
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

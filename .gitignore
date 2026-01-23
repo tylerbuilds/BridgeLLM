@@ -65,3 +65,9 @@ pnpm-lock.yaml
 *.msi
 *.exe
 *.app
+
+# Native libraries and models (large binaries)
+libs/
+models/
+public/porcupine/
+src-tauri/lib/

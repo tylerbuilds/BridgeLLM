@@ -197,8 +197,11 @@ export class WakeWordDetector {
     }
 
     try {
+      console.log('[WakeWordDetector] Creating Porcupine with keyword:', builtInKeyword);
+
       // Create detection callback
       const keywordDetectionCallback = (detection: { label: string; index: number }) => {
+        console.log('[WakeWordDetector] Wake word detected!', detection);
         this.emit({
           type: 'detected',
           keyword: detection.label,
@@ -206,20 +209,22 @@ export class WakeWordDetector {
         });
       };
 
-      // Build model config - Porcupine requires a model even for built-in keywords
-      // The model will be loaded from Picovoice CDN if not provided
-      const model: PorcupineModel = {};
+      // Build model config - Porcupine requires model files
+      // publicPath should be the full path to the .pv model file
+      const model: PorcupineModel = {
+        publicPath: '/porcupine/porcupine_params.pv',
+      };
       if (this.options.modelPublicPath) {
         model.publicPath = this.options.modelPublicPath;
       } else if (this.options.modelBase64) {
         model.base64 = this.options.modelBase64;
       }
-      // If neither provided, Porcupine will use default model from CDN
+      console.log('[WakeWordDetector] Using model path:', model.publicPath || 'base64');
 
       // Build options
       const options: PorcupineOptions = {
         processErrorCallback: (porcupineError) => {
-          console.error('Porcupine processing error:', porcupineError);
+          console.error('[WakeWordDetector] Porcupine processing error:', porcupineError);
           this.emit({
             type: 'error',
             error: {
@@ -230,6 +235,7 @@ export class WakeWordDetector {
         },
       };
 
+      console.log('[WakeWordDetector] Calling PorcupineWorker.create...');
       // Create Porcupine worker with built-in keyword
       this.porcupine = await PorcupineWorker.create(
         this.options.accessKey,
@@ -238,16 +244,21 @@ export class WakeWordDetector {
         model,
         options
       );
+      console.log('[WakeWordDetector] Porcupine created, subscribing to WebVoiceProcessor...');
 
       // Subscribe to WebVoiceProcessor for microphone input
       await WebVoiceProcessor.subscribe(this.porcupine);
+      console.log('[WakeWordDetector] Successfully subscribed to microphone!');
 
       this.isRunning = true;
       this.currentKeyword = keyword;
       this.emit({ type: 'started' });
     } catch (error) {
+      console.error('[WakeWordDetector] Initialization error:', error);
+
       // Handle specific error types
       if (error instanceof Error) {
+        console.error('[WakeWordDetector] Error name:', error.name, 'message:', error.message);
         if (error.name === 'NotAllowedError' || error.message.includes('permission')) {
           const wakeWordError: WakeWordError = {
             code: 'permission_denied',
@@ -259,9 +270,20 @@ export class WakeWordDetector {
         }
       }
 
+      // Extract message from various error formats
+      let errorMessage = 'Failed to initialize wake word detection';
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (typeof error === 'object' && error !== null) {
+        errorMessage = (error as Record<string, unknown>).message as string ||
+                      (error as Record<string, unknown>).error as string ||
+                      JSON.stringify(error);
+      }
+      console.error('[WakeWordDetector] Final error message:', errorMessage);
+
       const wakeWordError: WakeWordError = {
         code: 'init_failed',
-        message: error instanceof Error ? error.message : 'Failed to initialize wake word detection',
+        message: errorMessage,
         cause: error,
       };
       this.emit({ type: 'error', error: wakeWordError });

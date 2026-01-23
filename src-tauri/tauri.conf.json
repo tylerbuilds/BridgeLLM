@@ -30,7 +30,7 @@
       "title": "Plug-In Assistant"
     },
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' wss: ws: https:; media-src 'self' blob:; img-src 'self' data: blob:"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' wss: ws: https: https://*.picovoice.ai https://unpkg.com; media-src 'self' blob:; img-src 'self' data: blob:; worker-src 'self' blob:"
     }
   },
   "bundle": {

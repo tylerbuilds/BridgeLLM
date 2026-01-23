@@ -126,6 +126,7 @@ export function useWakeWord(options: UseWakeWordOptions = {}): UseWakeWordResult
   const [isInitializing, setIsInitializing] = useState(false);
   const [error, setError] = useState<WakeWordError | null>(null);
   const [isSupported] = useState(() => WakeWordDetector.isSupported());
+  const [isDetectorReady, setIsDetectorReady] = useState(false);
 
   // Refs for detector and callbacks
   const detectorRef = useRef<WakeWordDetector | null>(null);
@@ -176,36 +177,48 @@ export function useWakeWord(options: UseWakeWordOptions = {}): UseWakeWordResult
     // Subscribe to events
     const unsubscribe = detectorRef.current.onEvent(handleEvent);
 
+    // Signal that detector is ready
+    setIsDetectorReady(true);
+    console.log('[WakeWord] Detector initialized and ready');
+
     // Cleanup on unmount
     return () => {
       unsubscribe();
       detectorRef.current?.dispose();
       detectorRef.current = null;
+      setIsDetectorReady(false);
     };
   }, [accessKeyOverride, handleEvent]);
 
   // Start/stop detection based on settings
   useEffect(() => {
     const detector = detectorRef.current;
-    if (!detector || !isSupported) {
+
+    console.log('[WakeWord] Effect running - detector ready:', isDetectorReady, 'supported:', isSupported, 'enabled:', wakeWordEnabled);
+
+    if (!detector || !isSupported || !isDetectorReady) {
+      console.log('[WakeWord] Early return - detector:', !!detector, 'supported:', isSupported, 'ready:', isDetectorReady);
       return;
     }
 
     // Don't try to start if access key is missing
     const accessKey = getAccessKey(accessKeyOverride);
     if (!accessKey) {
-      // No access key configured - don't attempt to start
+      console.log('[WakeWord] No access key configured - skipping');
       return;
     }
 
     const keyword = mapWakeWordToKeyword(wakeWord);
+    console.log('[WakeWord] Keyword mapped:', wakeWord, '->', keyword);
 
     if (wakeWordEnabled && !detector.getIsRunning()) {
       // Start detection
+      console.log('[WakeWord] Starting detection with keyword:', keyword, 'accessKey:', accessKey.slice(0, 10) + '...');
       setIsInitializing(true);
       detector.start(keyword).catch((err) => {
         // Error is already handled via event callback
-        console.error('Failed to start wake word detection:', err);
+        console.error('[WakeWord] Failed to start wake word detection:', err?.message || err?.code || JSON.stringify(err));
+        setIsInitializing(false);
       });
     } else if (!wakeWordEnabled && detector.getIsRunning()) {
       // Stop detection
@@ -224,7 +237,7 @@ export function useWakeWord(options: UseWakeWordOptions = {}): UseWakeWordResult
         });
       }
     }
-  }, [wakeWordEnabled, wakeWord, isSupported]);
+  }, [wakeWordEnabled, wakeWord, isSupported, isDetectorReady, accessKeyOverride]);
 
   // Manual start method
   const start = useCallback(async () => {

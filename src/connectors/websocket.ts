@@ -67,19 +67,38 @@ export class WebSocketConnector extends BaseConnector {
           try {
             const data = JSON.parse(event.data);
 
-            // Handle different message formats
+            // Handle Zeus-specific message types
+            if (data.type === 'auth_success') {
+              console.log('WebSocket: Authentication successful');
+              return; // Don't process as content
+            }
+
+            if (data.type === 'auth_error') {
+              console.error('WebSocket: Authentication failed:', data.message);
+              this.emit('onError', new Error(data.message || 'Authentication failed'));
+              return;
+            }
+
+            // Handle streaming content
             if (data.type === 'chunk' || data.type === 'message') {
               const content = data.content || data.text || data.message || '';
-              const done = data.done || data.finished || data.type === 'end';
+              const done = data.done === true || data.finished === true;
 
               if (this._chunkCallback) {
                 this._chunkCallback(content, done);
               }
 
               this.emit('onMessage', content, done);
+            } else if (data.type === 'end' || data.type === 'done') {
+              // Explicit end message
+              if (this._chunkCallback) {
+                this._chunkCallback('', true);
+              }
+              this.emit('onMessage', '', true);
             } else if (data.type === 'error') {
               this.emit('onError', new Error(data.message || 'Unknown error'));
             }
+            // Ignore other message types (pings, status updates, etc.)
           } catch {
             // Not JSON, treat as plain text
             if (this._chunkCallback) {
