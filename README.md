@@ -9,16 +9,16 @@
 </p>
 
 <p align="center">
-  A desktop AI assistant with 6 retro themes, synthesized sounds, and universal backend support.
+  A desktop AI assistant that connects to <em>any</em> AI backend—ChatGPT, Claude, Ollama, or your own—through a beautifully nostalgic interface with 6 retro themes and 36 synthesized sound effects.
 </p>
 
 <p align="center">
   <a href="https://bridgellm.tylerbuilds.com">Website</a> •
-  <a href="#quick-start">Quick Start</a> •
-  <a href="#features">Features</a> •
-  <a href="#themes">Themes</a> •
-  <a href="#connect-your-ai">Connect Your AI</a> •
-  <a href="docs/MARKETING_SPEC.md">Marketing</a>
+  <a href="#-what-is-bridgellm">What is BridgeLLM?</a> •
+  <a href="#-download">Download</a> •
+  <a href="#-features">Features</a> •
+  <a href="#-themes">Themes</a> •
+  <a href="#-connect-your-ai">Connect Your AI</a>
 </p>
 
 <p align="center">
@@ -31,208 +31,224 @@
 
 ---
 
-## Why BridgeLLM?
+## What is BridgeLLM?
 
-Modern AI assistants are powerful but sterile. They live in floating windows and speak in system fonts. They have no personality, no texture, no *warmth*.
+**BridgeLLM is a universal AI assistant frontend** that runs on your desktop (Windows, macOS, Linux) and connects to any AI backend you choose. Unlike ChatGPT's app or other locked-in assistants, BridgeLLM gives you complete freedom to:
 
-**BridgeLLM brings it back.**
+- **Use any AI provider** — OpenAI, Anthropic, Google, Mistral, or local models
+- **Run local LLMs** — Connect to Ollama, LM Studio, or any self-hosted model
+- **Build your own backend** — Full protocol documentation to create custom AI services
+- **Switch between providers** — Configure multiple backends and switch instantly
 
-Pick your era. Hear the authentic sounds. Feel the interface respond like it did when computing was new and full of wonder.
+### But Why Would I Use This?
 
-- **Not locked in** — Connect to ChatGPT, Claude, Ollama, or your own backend
-- **Not generic** — 6 authentic themes from 1970s mainframes to 2020s glassmorphism
-- **Not silent** — 36 synthesized sound effects matching each era
-- **Not cloud-dependent** — Offline voice recognition, local LLM support
-- **Not bloated** — ~40MB (Tauri, not Electron)
+**If you're tired of:**
+- Being locked into one AI provider's interface
+- Paying for multiple AI subscriptions with no unified experience
+- Bland, sterile AI interfaces that all look the same
+- Privacy concerns with cloud-only assistants
+
+**BridgeLLM solves these problems:**
+- **One interface, any AI** — Stop switching between apps
+- **Your data stays yours** — Connect to local LLMs for complete privacy
+- **Actually enjoyable to use** — 6 beautiful themes from computing history
+- **Voice-first design** — Say "Computer" and start talking (Star Trek style)
 
 ---
 
-## Quick Start
+## The Nostalgia Factor
 
-### Download
+Modern AI assistants are powerful but *boring*. They live in floating windows and speak in system fonts. They have no personality.
 
-Get the latest release from [GitHub Releases](https://github.com/tylerbuilds/BridgeLLM/releases):
+**BridgeLLM brings back the soul of computing.**
 
-| Platform | Download |
-|----------|----------|
-| **Windows** | `.msi` or `.exe` installer |
-| **macOS** | `.dmg` (Universal - Intel & Apple Silicon) |
-| **Linux** | `.deb`, `.AppImage` |
+Remember when computers felt like magic? The amber glow of a 1970s terminal. The chiptune beeps of your first C64. The satisfying "ding" of Windows 95. We lost something when everything became a white rectangle.
 
-### Install & Launch
+BridgeLLM isn't just functional—it's *fun*. Pick your favorite era of computing history, and your AI assistant transforms to match. Every theme has its own synthesized sound effects that we created from scratch using Web Audio API. No sample packs—pure oscillators, frequency sweeps, and white noise bursts tuned to each era's sonic character.
 
-1. **Install** — Double-click the installer
-2. **Launch** — App appears in system tray
-3. **Configure** — Click the gear icon, add your AI backend
-4. **Talk** — Say "Computer" or start typing
+---
 
-### Build from Source
+## Download
 
-```bash
-# Prerequisites: Node.js 18+, Rust 1.70+
+Get the latest release for your platform:
 
-git clone https://github.com/tylerbuilds/BridgeLLM.git
-cd BridgeLLM
-npm install
-npm run tauri dev      # Development
-npm run tauri build    # Production
-```
+| Platform | Download | Size |
+|----------|----------|------|
+| **Windows** | [.msi installer](https://github.com/tylerbuilds/BridgeLLM/releases) | ~45 MB |
+| **macOS** | [.dmg (Universal)](https://github.com/tylerbuilds/BridgeLLM/releases) | ~50 MB |
+| **Linux** | [.AppImage](https://github.com/tylerbuilds/BridgeLLM/releases) or [.deb](https://github.com/tylerbuilds/BridgeLLM/releases) | ~40 MB |
+
+### Quick Start
+
+1. **Download** the installer for your platform
+2. **Install** — Double-click and follow prompts
+3. **Launch** — BridgeLLM appears in your system tray
+4. **Configure** — Click the gear icon, add your AI backend (see [Connect Your AI](#-connect-your-ai))
+5. **Use it** — Type a message or say "Computer" to start talking
 
 ---
 
 ## Features
 
+### Universal Backend Support
+
+Connect to **any** AI service:
+
+| Provider | Connection Type | Streaming |
+|----------|----------------|-----------|
+| **OpenAI (ChatGPT)** | REST API | Yes |
+| **Anthropic (Claude)** | REST API / MCP | Yes |
+| **Google (Gemini)** | REST API | Yes |
+| **Ollama** | REST API | Yes |
+| **LM Studio** | REST API | Yes |
+| **Your own server** | WebSocket / REST / MCP | Yes |
+
+**Multiple backends** — Configure several AI providers and switch between them instantly. Compare responses, use different models for different tasks, or have a backup when one service is down.
+
 ### Six Authentic Themes
 
-Every theme is researched, designed, and *sounds* authentic:
+Every theme is meticulously designed to capture its era:
 
 | Era | Theme | Visual Style | Sound Design |
 |-----|-------|--------------|--------------|
-| 1970s | **Mainframe** | Amber on black, minimal | Teletype clicks, relay tones |
-| 1980s | **Homebrew** | C64 blue, pixel aesthetic | Chiptune bleeps, SID chip |
+| 1970s | **Mainframe** | Amber phosphor on black | Teletype clicks, relay tones |
+| 1980s | **Homebrew** | C64 blue, pixel aesthetic | Chiptune bleeps, SID chip sounds |
 | 1990s | **Desktop** | Windows teal, beveled buttons | Warm sine waves, system sounds |
-| 2000s | **Winamp** | Lime green, CRT flicker | Digital punches, MP3 vibes |
-| 2010s | **Modern** | Material cards, social blue | Subtle pops, minimal |
+| 2000s | **Winamp** | Lime green, CRT flicker | Digital punches, MP3 era vibes |
+| 2010s | **Modern** | Material cards, clean blue | Subtle pops, minimal feedback |
 | 2020s | **Futuristic** | Glassmorphism, gradients | Sci-fi sweeps, LCARS tones |
 
-### Synthesized Sound Design
-
-**No sample packs. Pure synthesis.**
-
-Every sound is generated in real-time using Web Audio API:
-- Oscillators (sine, square, sawtooth, triangle)
-- Frequency sweeps and envelopes
-- White noise bursts
-- 6 sound events × 6 themes = **36 unique audio signatures**
-
-Volume control built-in. Or mute entirely—your choice.
+**36 unique sounds** — 6 sound events × 6 themes, all synthesized in real-time. Adjust volume or mute entirely.
 
 ### Voice-First Design
 
-**"Computer, search for..."**
+**"Computer, what's the weather like?"**
 
-Just say the wake word. Like Star Trek. Like Jarvis.
+Just say the wake word and start talking. No button pressing, no typing.
 
-- **14 built-in wake words** including "Computer," "Jarvis," and "Alexa"
-- **Offline recognition** — Works without internet using Vosk
-- **Conversation mode** — Say the wake word once, then chat naturally
-- **30-second memory** — Keeps listening so you don't repeat yourself
+- **14 wake words** — "Computer", "Jarvis", "Alexa", "Hey Google", and more
+- **Offline recognition** — Uses Vosk speech recognition, works without internet
+- **Conversation mode** — After activation, keep talking naturally for 30 seconds without repeating the wake word
+- **Text-to-speech** — Hear responses read aloud (Web Speech API or Kokoro TTS for premium quality)
 
-### Connect to Anything
+### Keyboard-Driven
 
-**Your AI. Your rules.**
-
-Unlike locked-in assistants, BridgeLLM connects to any backend:
-
-- **ChatGPT** via API
-- **Claude** via API or MCP
-- **Local LLMs** (Ollama, LM Studio, etc.)
-- **Custom backends** (your own servers)
-- **Multiple connections** — Switch instantly between AI providers
-
-Supports WebSocket, REST API, and MCP protocols.
-
-### Text-to-Speech
-
-- Web Speech API for instant responses
-- Kokoro TTS support for premium voice quality
-- British English preference (sophistication mode)
-- Automatic conversation continuity after speech
-
-### Keyboard Shortcuts
+Power users will love the keyboard shortcuts:
 
 | Shortcut | Action |
 |----------|--------|
-| `Ctrl+Space` | Toggle window (global) |
+| `Ctrl+Space` | Toggle window visibility (global hotkey) |
 | `Enter` | Send message |
-| `Ctrl+Enter` | Send message |
-| `Escape` | Clear / Cancel |
+| `Ctrl+Enter` | Send message (alternative) |
+| `Escape` | Clear input / Cancel operation |
 
-### Desktop Native
+### Lightweight & Native
 
-Built with Tauri (not Electron):
-- **~40MB** vs Electron's ~200MB
-- System tray integration
-- Global hotkey support
-- Native performance
-- Cross-platform: Windows, macOS, Linux
+Built with **Tauri** (Rust + Web), not Electron:
+
+- **~40 MB** total size (vs Electron apps at 150-200 MB)
+- **Native performance** — Rust backend, no Node.js runtime
+- **System tray integration** — Always accessible, runs in background
+- **Cross-platform** — Same codebase for Windows, macOS, and Linux
+
+### Privacy Focused
+
+- **No telemetry** — We don't collect any data
+- **No accounts** — No sign-up required
+- **Local LLM support** — Run completely offline with Ollama
+- **Secure storage** — Credentials stored in platform-native secure store (Keychain, Credential Manager, Secret Service)
+
+---
+
+## Themes
+
+### 1970s Mainframe
+*"The amber glow of discovery"*
+
+Transport yourself to a time when computers filled entire rooms. Amber phosphor text glows against pure black. Every character appears with a satisfying mechanical rhythm. The teletype punches when you send a message. Data tones confirm when the AI responds.
+
+### 1980s Homebrew
+*"8-bit dreams"*
+
+The Commodore 64. The Apple II. The BBC Micro. An era when hobbyists built the future in their garages. Electric blue text on midnight backgrounds. Chiptune bleeps and square-wave melodies. Every interaction sounds like a video game because back then, every interaction *was* a game.
+
+### 1990s Desktop
+*"When windows had depth"*
+
+Beveled buttons you could almost press. Teal title bars with depth. The Windows 3.1 and 95 era—when personal computing went mainstream and every action had satisfying audio feedback. Warm sine wave tones and friendly system chimes. Computing with personality.
+
+### 2000s Winamp
+*"It really whips the llama's ass"*
+
+The golden age of customization. Skins, visualizations, and that signature lime-on-black aesthetic. Digital and punchy. Square wave beeps that feel like MP3 artifacts in the best way. CRT flicker effects and beveled chrome buttons.
+
+### 2010s Modern
+*"Minimal. Material. Mindful."*
+
+Clean lines. Card-based layouts. The refined aesthetic that defined the smartphone era. Subtle feedback—a soft pop when you send, a gentle tone when AI responds. No visual noise. Maximum focus.
+
+### 2020s Futuristic
+*"Glass and light"*
+
+Frosted panels floating in space. Subtle gradients and translucent layers. Sci-fi interfaces that feel like they belong on a starship bridge. Sweeping synthesizer tones that rise and fall. The future we were promised.
 
 ---
 
 ## Connect Your AI
 
-### Via Settings UI (Easiest)
+### Option 1: Via Settings UI (Easiest)
 
-1. **Open Settings** — Click the gear icon
-2. **Add Connector** — Click `+ ADD MODULE`
-3. **Configure**:
+1. **Open Settings** — Click the gear icon in BridgeLLM
+2. **Click "+ ADD MODULE"**
+3. **Fill in the form:**
 
 | Field | Description | Example |
 |-------|-------------|---------|
-| **Name** | Display name | "My ChatGPT" |
-| **Type** | Protocol | WebSocket / REST / MCP |
-| **Endpoint** | Backend URL | `wss://api.example.com/chat` |
-| **Auth Type** | Authentication | Bearer Token / Basic / API Key |
-| **Token** | Your credentials | `sk-xxx...` |
+| **Name** | What you want to call this backend | "My ChatGPT" |
+| **Type** | Connection protocol | WebSocket / REST / MCP |
+| **Endpoint** | The URL of your AI backend | `https://api.openai.com/v1/chat/completions` |
+| **Auth Type** | How to authenticate | Bearer Token |
+| **Token** | Your API key or access token | `sk-...` |
 
-4. **Set as Default** — Click `[SET DEF]`
+4. **Click "SET DEF"** to make it your default backend
 5. **Start chatting!**
 
-### Supported Protocols
+### Option 2: Connect to OpenAI
 
-#### WebSocket (Recommended)
+1. Get an API key from [platform.openai.com](https://platform.openai.com/api-keys)
+2. In BridgeLLM settings, add a new connector:
+   - **Name:** ChatGPT
+   - **Type:** REST
+   - **Endpoint:** `https://api.openai.com/v1/chat/completions`
+   - **Auth:** Bearer Token → paste your API key
 
-Best for real-time streaming. Your backend handles:
+### Option 3: Connect to Ollama (Local LLM)
 
-```json
-// Auth
-{"type": "auth", "token": "your-token"}
-// Response
-{"type": "status", "authenticated": true}
+1. Install [Ollama](https://ollama.ai/) on your machine
+2. Pull a model: `ollama pull llama2` (or any model)
+3. In BridgeLLM settings:
+   - **Name:** Ollama
+   - **Type:** REST
+   - **Endpoint:** `http://localhost:11434/api/chat`
+   - **Auth:** None
 
-// User message
-{"type": "message", "content": "Hello!", "timestamp": 1706024400000}
+### Option 4: Build Your Own Backend
 
-// Streaming response
-{"type": "chunk", "content": "Hello ", "done": false}
-{"type": "chunk", "content": "there!", "done": true}
+BridgeLLM supports three protocols. Choose based on your needs:
 
-// Optional: Kokoro TTS audio
-{"type": "audio", "audio": "base64-wav-data", "done": true}
-```
+| Protocol | Best For | Streaming | Complexity |
+|----------|----------|-----------|------------|
+| **WebSocket** | Real-time chat, voice | Yes | Medium |
+| **REST API** | Simple request/response | Yes (SSE) | Low |
+| **MCP** | Claude-compatible tools | Yes | High |
 
-#### REST API
-
-For simpler HTTP backends:
-
-```
-POST /your-endpoint
-Authorization: Bearer your-token
-Content-Type: application/json
-
-{"message": "Hello!", "stream": true}
-```
-
-SSE Response:
-```
-data: {"content": "Hello "}
-data: {"content": "there!"}
-data: [DONE]
-```
-
-#### MCP Protocol
-
-Standard Model Context Protocol for Claude-compatible backends.
-
-### Example: OpenAI Proxy
+#### WebSocket Example (Python)
 
 ```python
 from fastapi import FastAPI, WebSocket
-from openai import OpenAI
 import os
 
 app = FastAPI()
-client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 TOKEN = os.environ["ASSISTANT_TOKEN"]
 
 @app.websocket("/chat")
@@ -243,64 +259,29 @@ async def chat(websocket: WebSocket):
     while True:
         data = await websocket.receive_json()
 
+        # Handle authentication
         if data.get("type") == "auth":
-            authenticated = data.get("token") == TOKEN
-            await websocket.send_json({"type": "status", "authenticated": authenticated})
+            if data.get("token") == TOKEN:
+                authenticated = True
+                await websocket.send_json({"type": "status", "authenticated": True})
+            else:
+                await websocket.close(code=4001)
             continue
 
+        # Handle messages
         if authenticated and data.get("type") == "message":
-            stream = client.chat.completions.create(
-                model="gpt-4",
-                messages=[{"role": "user", "content": data["content"]}],
-                stream=True
-            )
+            response = await your_ai_function(data["content"])
 
-            for chunk in stream:
-                if chunk.choices[0].delta.content:
-                    await websocket.send_json({
-                        "type": "chunk",
-                        "content": chunk.choices[0].delta.content,
-                        "done": False
-                    })
-
-            await websocket.send_json({"type": "chunk", "content": "", "done": True})
+            # Stream response word by word
+            for i, word in enumerate(response.split()):
+                await websocket.send_json({
+                    "type": "chunk",
+                    "content": word + " ",
+                    "done": i == len(response.split()) - 1
+                })
 ```
 
-See [docs/create-connector.md](docs/create-connector.md) for complete examples.
-
----
-
-## Themes
-
-### 1970s Mainframe
-*"The amber glow of discovery"*
-
-Transport yourself to a time when computers filled rooms and every character appeared with a satisfying clunk. Amber phosphor text on pure black.
-
-### 1980s Homebrew
-*"8-bit dreams"*
-
-The Commodore 64. The Apple II. Electric blue on midnight backgrounds. Chiptune bleeps and square-wave melodies.
-
-### 1990s Desktop
-*"When windows had depth"*
-
-Beveled buttons you could almost press. Teal title bars. The Windows 3.1 and 95 era with satisfying audio feedback.
-
-### 2000s Winamp
-*"It really whips the llama's ass"*
-
-The golden age of customization. Lime-on-black aesthetic. CRT flicker effects and beveled chrome buttons.
-
-### 2010s Modern
-*"Minimal. Material. Mindful."*
-
-Clean lines. Card-based layouts. Subtle feedback—a soft pop when you send, a gentle tone when AI responds.
-
-### 2020s Futuristic
-*"Glass and light"*
-
-Frosted panels floating in space. Sci-fi interfaces that feel like they belong on a starship bridge.
+See the [complete documentation](docs/create-connector.md) for REST API, MCP, and advanced examples.
 
 ---
 
@@ -312,46 +293,69 @@ Frosted panels floating in space. Sci-fi interfaces that feel like they belong o
 | **macOS** | macOS 11 (Big Sur) | macOS 13+ |
 | **Linux** | Ubuntu 20.04+ / Debian 11+ | Ubuntu 22.04 |
 
-**Download Sizes:**
-- Windows: ~45MB (.msi)
-- macOS: ~50MB (.dmg, Universal)
-- Linux: ~40MB (.AppImage)
+**Hardware:**
+- 4 GB RAM minimum
+- Microphone (for voice features)
+- Audio output (for sounds and TTS)
 
 ---
 
-## Development
+## Building from Source
 
 ```bash
-npm run tauri dev       # Run development server
-npm run tauri build     # Build for production
-npx tsc --noEmit        # TypeScript check
-npm run lint            # Lint check
+# Prerequisites: Node.js 18+, Rust 1.70+
+
+# Clone the repository
+git clone https://github.com/tylerbuilds/BridgeLLM.git
+cd BridgeLLM
+
+# Install dependencies
+npm install
+
+# Run in development mode
+npm run tauri dev
+
+# Build for production
+npm run tauri build
 ```
 
 ### Project Structure
 
 ```
 BridgeLLM/
-├── src/                  # React frontend
-│   ├── components/       # UI components
-│   ├── lib/              # Utilities (sounds, speech, etc.)
-│   └── stores/           # Zustand state management
-├── src-tauri/            # Rust backend
-│   ├── src/              # Tauri commands
-│   └── Cargo.toml        # Rust dependencies
-├── docs/                 # Documentation
-└── packages/             # Connector SDK
+├── src/                      # React frontend
+│   ├── components/           # UI components (AssistantWindow, Settings, etc.)
+│   ├── lib/                  # Utilities
+│   │   ├── sounds.ts         # Synthesized audio system
+│   │   ├── speech.ts         # Voice recognition and TTS
+│   │   └── connectors/       # Backend connection handlers
+│   └── stores/               # Zustand state management
+├── src-tauri/                # Rust backend
+│   ├── src/                  # Tauri commands and system integration
+│   └── Cargo.toml            # Rust dependencies
+├── docs/                     # Documentation
+│   ├── create-connector.md   # Backend integration guide
+│   ├── api-reference.md      # Complete API reference
+│   └── getting-started.md    # Installation guide
+└── packages/                 # Connector SDK for developers
 ```
 
 ---
 
-## Security
+## Comparison with Other AI Assistants
 
-- Credentials stored via Tauri secure store
-- HTTPS/WSS required for remote endpoints
-- Token-based authentication (never in URLs)
-- SSRF protection for private IPs
-- No telemetry or tracking
+| Feature | ChatGPT App | Siri | Alexa | **BridgeLLM** |
+|---------|-------------|------|-------|---------------|
+| Multiple AI backends | No | No | No | **Yes** |
+| Local LLM support | No | No | No | **Yes** |
+| Custom themes | No | No | No | **6 themes** |
+| Era-matched audio | No | No | No | **36 sounds** |
+| Offline voice recognition | No | No | No | **Yes (Vosk)** |
+| Open protocol | No | No | No | **Yes** |
+| Cross-platform desktop | No | macOS only | No | **Win/Mac/Linux** |
+| Lightweight | ~150 MB | — | — | **~40 MB** |
+| No account required | No | No | No | **Yes** |
+| Open source | No | No | No | **MIT License** |
 
 ---
 
@@ -362,27 +366,48 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Make your changes
-4. Run `npx tsc --noEmit` and `npm run lint`
-5. Commit your changes
-6. Push to the branch
-7. Open a Pull Request
+4. Run tests: `npx tsc --noEmit && npm run lint`
+5. Commit and push
+6. Open a Pull Request
+
+---
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for our security policy and how to report vulnerabilities.
+
+**Key security features:**
+- Credentials stored in platform-native secure storage
+- HTTPS/WSS required for remote connections
+- No telemetry or data collection
+- SSRF protection for backend connections
 
 ---
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+**MIT License** — Free to use, modify, and distribute.
 
-Free to use, modify, and distribute. Attribution appreciated but not required.
+See [LICENSE](LICENSE) for the full text.
 
 ---
 
 ## Links
 
 - **Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
-- **Author:** [tylerbuilds.com](https://tylerbuilds.com)
 - **GitHub:** [github.com/tylerbuilds/BridgeLLM](https://github.com/tylerbuilds/BridgeLLM)
 - **Releases:** [Download](https://github.com/tylerbuilds/BridgeLLM/releases)
+- **Author:** [tylerbuilds.com](https://tylerbuilds.com)
+
+---
+
+## Support the Project
+
+If BridgeLLM is useful to you:
+- **Star the repo** — It helps others discover the project
+- **Share it** — Tell your friends, post on social media
+- **Contribute** — Bug reports, feature requests, and PRs are welcome
+- **Build something** — Create a custom backend or theme and share it
 
 ---
 
@@ -392,4 +417,8 @@ Free to use, modify, and distribute. Attribution appreciated but not required.
 
 <p align="center">
   <em>"Remember when computers felt like magic?"</em>
+</p>
+
+<p align="center">
+  <sub>BridgeLLM is not affiliated with OpenAI, Anthropic, or any AI provider. All trademarks belong to their respective owners.</sub>
 </p>
