@@ -1,0 +1,127 @@
+import { BaseConnector } from './base';
+import type { ConnectorConfig } from '../stores/assistant';
+
+export class WebSocketConnector extends BaseConnector {
+  private ws: WebSocket | null = null;
+  private reconnectAttempts = 0;
+  private maxReconnectAttempts = 5;
+  private reconnectDelay = 1000;
+  private shouldReconnect = true;
+
+  constructor(config: ConnectorConfig) {
+    super(config);
+  }
+
+  async connect(): Promise<void> {
+    if (this._isConnected) {
+      return;
+    }
+
+    this.emit('onStatusChange', 'connecting');
+
+    return new Promise((resolve, reject) => {
+      try {
+        const url = new URL(this._config.endpoint);
+
+        // Add auth token as query param if bearer auth
+        if (this._config.auth?.type === 'bearer' && this._config.auth.token) {
+          url.searchParams.set('token', this._config.auth.token);
+        }
+
+        this.ws = new WebSocket(url.toString());
+
+        this.ws.onopen = () => {
+          this._isConnected = true;
+          this.reconnectAttempts = 0;
+          this.emit('onStatusChange', 'connected');
+          this.emit('onConnect');
+          resolve();
+        };
+
+        this.ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+
+            // Handle different message formats
+            if (data.type === 'chunk' || data.type === 'message') {
+              const content = data.content || data.text || data.message || '';
+              const done = data.done || data.finished || data.type === 'end';
+
+              if (this._chunkCallback) {
+                this._chunkCallback(content, done);
+              }
+
+              this.emit('onMessage', content, done);
+            } else if (data.type === 'error') {
+              this.emit('onError', new Error(data.message || 'Unknown error'));
+            }
+          } catch {
+            // Not JSON, treat as plain text
+            if (this._chunkCallback) {
+              this._chunkCallback(event.data, false);
+            }
+            this.emit('onMessage', event.data, false);
+          }
+        };
+
+        this.ws.onerror = (error) => {
+          console.error('WebSocket error:', error);
+          this.emit('onError', new Error('WebSocket connection error'));
+          if (!this._isConnected) {
+            reject(new Error('Failed to connect'));
+          }
+        };
+
+        this.ws.onclose = () => {
+          this._isConnected = false;
+          this.emit('onStatusChange', 'disconnected');
+          this.emit('onDisconnect');
+
+          // Attempt reconnection
+          if (this.shouldReconnect && this.reconnectAttempts < this.maxReconnectAttempts) {
+            this.reconnectAttempts++;
+            setTimeout(() => {
+              console.log(`Reconnection attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts}`);
+              this.connect().catch(console.error);
+            }, this.reconnectDelay * this.reconnectAttempts);
+          }
+        };
+      } catch (error) {
+        this.emit('onStatusChange', 'error');
+        reject(error);
+      }
+    });
+  }
+
+  async disconnect(): Promise<void> {
+    this.shouldReconnect = false;
+
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+
+    this._isConnected = false;
+    this.emit('onStatusChange', 'disconnected');
+  }
+
+  async sendMessage(text: string): Promise<void> {
+    if (!this.ws || !this._isConnected) {
+      throw new Error('Not connected');
+    }
+
+    const message = JSON.stringify({
+      type: 'message',
+      content: text,
+      timestamp: Date.now(),
+    });
+
+    this.ws.send(message);
+  }
+
+  // Allow manual reconnection
+  enableReconnect(): void {
+    this.shouldReconnect = true;
+    this.reconnectAttempts = 0;
+  }
+}
