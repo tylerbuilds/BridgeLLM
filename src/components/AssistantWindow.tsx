@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageList } from './MessageList';
 import { ConnectorForm } from './ConnectorForm';
@@ -6,6 +6,7 @@ import { useAssistantStore, type ConnectorConfig } from '../stores/assistant';
 import { createConnector, type AssistantConnector } from '../connectors';
 import { useWakeWord } from '../hooks/useWakeWord';
 import { useNativeWakeWord } from '../hooks/useNativeWakeWord';
+import { createThemeSoundPlayer, type Theme } from '../lib/sounds';
 import { clsx } from 'clsx';
 
 // Check if we're in Tauri
@@ -109,50 +110,15 @@ function useAudioPlayer() {
   return { playAudio, stop, isPlaying };
 }
 
-// Sound effects hook
-function useSoundEffects(enabled: boolean) {
-  const audioContextRef = useRef<AudioContext | null>(null);
+// Theme-aware sound effects hook
+function useThemeSounds(theme: Theme, enabled: boolean) {
+  // Memoize the sound player to avoid recreating on every render
+  const sounds = useMemo(
+    () => createThemeSoundPlayer(theme, enabled),
+    [theme, enabled]
+  );
 
-  // Cleanup AudioContext on unmount
-  useEffect(() => {
-    return () => {
-      audioContextRef.current?.close();
-    };
-  }, []);
-
-  const playSound = useCallback((frequency: number, duration: number, type: OscillatorType = 'sine') => {
-    if (!enabled) return;
-    try {
-      if (!audioContextRef.current) {
-        audioContextRef.current = new AudioContext();
-      }
-      const ctx = audioContextRef.current;
-      const oscillator = ctx.createOscillator();
-      const gainNode = ctx.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(ctx.destination);
-
-      oscillator.frequency.value = frequency;
-      oscillator.type = type;
-      gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
-
-      oscillator.start(ctx.currentTime);
-      oscillator.stop(ctx.currentTime + duration);
-    } catch {
-      // Audio not available
-    }
-  }, [enabled]);
-
-  const playSend = useCallback(() => playSound(800, 0.1, 'square'), [playSound]);
-  const playReceive = useCallback(() => playSound(600, 0.15, 'sine'), [playSound]);
-  const playWakeWord = useCallback(() => {
-    playSound(400, 0.1, 'sine');
-    setTimeout(() => playSound(600, 0.1, 'sine'), 100);
-  }, [playSound]);
-
-  return { playSend, playReceive, playWakeWord };
+  return sounds;
 }
 
 export function AssistantWindow() {
@@ -182,7 +148,7 @@ export function AssistantWindow() {
 
   const [isTauri, setIsTauri] = useState(false);
   const { toasts, addToast } = useToast();
-  const sounds = useSoundEffects(settings.soundEnabled ?? true);
+  const sounds = useThemeSounds(settings.theme as Theme, settings.soundEnabled ?? true);
   const audioPlayer = useAudioPlayer();
   const receivedAudioRef = useRef(false); // Track if backend sent audio (Kokoro)
 
@@ -259,6 +225,7 @@ export function AssistantWindow() {
       await connectorRef.current.sendMessage(text);
     } catch (error) {
       console.error(error);
+      sounds.playError();
       setStatus('error');
       addToast('Transmission failed', 'error');
       addMessage({ role: 'assistant', content: 'Error: Transmission Failed.' });
@@ -339,6 +306,7 @@ export function AssistantWindow() {
           onConnect: () => {
             setConnected(true);
             reconnectAttemptRef.current = 0;
+            sounds.playConnect();
             if (wasConnectedRef.current === false) {
               addToast(`Connected to ${activeConfig.name}`, 'success');
             } else {
@@ -348,6 +316,7 @@ export function AssistantWindow() {
           },
           onDisconnect: () => {
             setConnected(false);
+            sounds.playDisconnect();
             if (wasConnectedRef.current) {
               addToast('Connection lost', 'error');
             }
@@ -359,7 +328,11 @@ export function AssistantWindow() {
               }, 5000);
             }
           },
-          onError: (err) => { console.error(err); if(!isRetry) setStatus('error'); },
+          onError: (err) => {
+            console.error(err);
+            sounds.playError();
+            if (!isRetry) setStatus('error');
+          },
         });
 
         // Register audio callback for Kokoro TTS (if connector supports it)
@@ -427,6 +400,7 @@ export function AssistantWindow() {
         connectorRef.current = connector;
       } catch (error) {
         console.error(error);
+        sounds.playError();
         if (!isRetry) {
           setStatus('error');
           addToast('Connection failed', 'error');
@@ -455,6 +429,7 @@ export function AssistantWindow() {
     try {
       await connectorRef.current.sendMessage(text);
     } catch (error) {
+      sounds.playError();
       setStatus('error');
       addToast('Send failed', 'error');
       addMessage({ role: 'assistant', content: 'Error: Transmission Failed.' });
@@ -474,6 +449,7 @@ export function AssistantWindow() {
     try {
       await connectorRef.current.sendMessage(lastMessageRef.current);
     } catch (error) {
+      sounds.playError();
       setStatus('error');
       addToast('Regenerate failed', 'error');
     }
