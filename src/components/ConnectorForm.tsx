@@ -30,7 +30,6 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Security: Validate endpoint URL before saving
     const validation = validateEndpointUrl(endpoint);
     if (!validation.valid) {
       setUrlError(validation.error || 'Invalid URL');
@@ -63,34 +62,37 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
     onSave(config);
   };
 
+  const inputClass = "w-full px-2 py-1 bg-[var(--color-bg-inset)] border border-[var(--color-border-light)] text-[var(--color-text-main)] text-xs font-[family-name:var(--font-main)] focus:outline-none focus:border-[var(--color-accent)]";
+  const labelClass = "block text-xs text-[var(--color-text-secondary)] mb-1 font-[family-name:var(--font-main)] uppercase";
+
   return (
     <motion.form
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       onSubmit={handleSubmit}
-      className="space-y-4"
+      className="space-y-3 font-[family-name:var(--font-main)] border border-[var(--color-border-light)] p-2 bg-[var(--color-bg-base)]"
     >
       {/* Name */}
       <div>
-        <label className="block text-sm text-neutral-400 mb-1">Name</label>
+        <label className={labelClass}>Name</label>
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="My Assistant"
           required
-          className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm focus:outline-none focus:border-primary"
+          className={inputClass}
         />
       </div>
 
       {/* Type */}
       <div>
-        <label className="block text-sm text-neutral-400 mb-1">Connection Type</label>
+        <label className={labelClass}>Connection Type</label>
         <select
           value={type}
           onChange={(e) => setType(e.target.value as 'websocket' | 'rest' | 'mcp')}
-          className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm focus:outline-none focus:border-primary"
+          className={inputClass}
         >
           <option value="websocket">WebSocket (Real-time)</option>
           <option value="rest">REST API</option>
@@ -100,7 +102,7 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
 
       {/* Endpoint */}
       <div>
-        <label className="block text-sm text-neutral-400 mb-1">
+        <label className={labelClass}>
           {type === 'websocket' ? 'WebSocket URL' : 'API Endpoint'}
         </label>
         <input
@@ -108,27 +110,27 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
           value={endpoint}
           onChange={(e) => {
             setEndpoint(e.target.value);
-            setUrlError(null); // Clear error on change
+            setUrlError(null);
           }}
           placeholder={type === 'websocket' ? 'wss://your-server.com/ws' : 'https://api.your-server.com'}
           required
           className={clsx(
-            'w-full px-3 py-2 rounded-lg bg-surface border text-sm font-mono focus:outline-none',
-            urlError ? 'border-red-500 focus:border-red-500' : 'border-neutral-700 focus:border-primary'
+            inputClass,
+            urlError ? 'border-red-500' : 'border-[var(--color-border-light)]'
           )}
         />
         {urlError && (
-          <p className="mt-1 text-xs text-red-500">{urlError}</p>
+          <p className="mt-1 text-[10px] text-red-500">{urlError}</p>
         )}
       </div>
 
       {/* Authentication */}
       <div>
-        <label className="block text-sm text-neutral-400 mb-1">Authentication</label>
+        <label className={labelClass}>Authentication</label>
         <select
           value={authType}
           onChange={(e) => setAuthType(e.target.value as 'none' | 'bearer' | 'basic' | 'apikey')}
-          className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm focus:outline-none focus:border-primary"
+          className={inputClass}
         >
           <option value="none">None</option>
           <option value="bearer">Bearer Token</option>
@@ -140,13 +142,13 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
       {/* Auth fields based on type */}
       {authType === 'bearer' && (
         <div>
-          <label className="block text-sm text-neutral-400 mb-1">Bearer Token</label>
+          <label className={labelClass}>Bearer Token</label>
           <input
             type="password"
             value={authToken}
             onChange={(e) => setAuthToken(e.target.value)}
             placeholder="your-token"
-            className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm font-mono focus:outline-none focus:border-primary"
+            className={inputClass}
           />
         </div>
       )}
@@ -154,21 +156,21 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
       {authType === 'basic' && (
         <>
           <div>
-            <label className="block text-sm text-neutral-400 mb-1">Username</label>
+            <label className={labelClass}>Username</label>
             <input
               type="text"
               value={authUsername}
               onChange={(e) => setAuthUsername(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm focus:outline-none focus:border-primary"
+              className={inputClass}
             />
           </div>
           <div>
-            <label className="block text-sm text-neutral-400 mb-1">Password</label>
+            <label className={labelClass}>Password</label>
             <input
               type="password"
               value={authPassword}
               onChange={(e) => setAuthPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm focus:outline-none focus:border-primary"
+              className={inputClass}
             />
           </div>
         </>
@@ -177,68 +179,68 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
       {authType === 'apikey' && (
         <>
           <div>
-            <label className="block text-sm text-neutral-400 mb-1">Header Name</label>
+            <label className={labelClass}>Header Name</label>
             <input
               type="text"
               value={authHeader}
               onChange={(e) => setAuthHeader(e.target.value)}
               placeholder="X-API-Key"
-              className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm font-mono focus:outline-none focus:border-primary"
+              className={inputClass}
             />
           </div>
           <div>
-            <label className="block text-sm text-neutral-400 mb-1">API Key</label>
+            <label className={labelClass}>API Key</label>
             <input
               type="password"
               value={authToken}
               onChange={(e) => setAuthToken(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm font-mono focus:outline-none focus:border-primary"
+              className={inputClass}
             />
           </div>
         </>
       )}
 
       {/* Features */}
-      <div className="space-y-2">
-        <label className="block text-sm text-neutral-400">Features</label>
-        <label className="flex items-center gap-2">
+      <div className="space-y-1">
+        <label className={labelClass}>Features</label>
+        <label className="flex items-center gap-2 text-xs text-[var(--color-text-main)] hover:text-white cursor-pointer">
           <input
             type="checkbox"
             checked={streaming}
             onChange={(e) => setStreaming(e.target.checked)}
-            className="w-4 h-4 rounded"
+            className="accent-[var(--color-accent)]"
           />
-          <span className="text-sm">Streaming responses</span>
+          <span>Streaming responses</span>
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex items-center gap-2 text-xs text-[var(--color-text-main)] hover:text-white cursor-pointer">
           <input
             type="checkbox"
             checked={voiceInput}
             onChange={(e) => setVoiceInput(e.target.checked)}
-            className="w-4 h-4 rounded"
+            className="accent-[var(--color-accent)]"
           />
-          <span className="text-sm">Voice input</span>
+          <span>Voice input</span>
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex items-center gap-2 text-xs text-[var(--color-text-main)] hover:text-white cursor-pointer">
           <input
             type="checkbox"
             checked={voiceOutput}
             onChange={(e) => setVoiceOutput(e.target.checked)}
-            className="w-4 h-4 rounded"
+            className="accent-[var(--color-accent)]"
           />
-          <span className="text-sm">Voice output</span>
+          <span>Voice output</span>
         </label>
       </div>
 
       {/* Default */}
-      <label className="flex items-center gap-2">
+      <label className="flex items-center gap-2 text-xs text-[var(--color-text-main)] hover:text-white cursor-pointer pt-2 border-t border-[var(--color-border-light)]">
         <input
           type="checkbox"
           checked={isDefault}
           onChange={(e) => setIsDefault(e.target.checked)}
-          className="w-4 h-4 rounded"
+          className="accent-[var(--color-accent)]"
         />
-        <span className="text-sm">Set as default connector</span>
+        <span>Set as default connector</span>
       </label>
 
       {/* Actions */}
@@ -246,18 +248,15 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 py-2 rounded-lg border border-neutral-700 text-sm hover:bg-neutral-800 transition-colors"
+          className="flex-1 py-1 text-xs border border-[var(--color-border-light)] text-[var(--color-text-muted)] hover:text-white hover:border-white transition-colors"
         >
-          Cancel
+          [ CANCEL ]
         </button>
         <button
           type="submit"
-          className={clsx(
-            'flex-1 py-2 rounded-lg text-sm font-medium transition-colors',
-            'bg-primary hover:bg-primary-hover'
-          )}
+          className="flex-1 py-1 text-xs border border-[var(--color-accent)] text-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-black transition-colors font-bold"
         >
-          {connector ? 'Update' : 'Add'} Connector
+          [ {connector ? 'UPDATE' : 'ADD'} SYSTEM ]
         </button>
       </div>
     </motion.form>

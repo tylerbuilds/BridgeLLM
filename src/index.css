@@ -1,68 +1,301 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #6366f1;
-  --color-primary-hover: #4f46e5;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+  /* Default Theme (Winamp) Variables */
+  --color-bg-base: #1a1a1a;
+  --color-bg-inset: #000000;
+  --color-text-main: #00ff00;
+  --color-text-secondary: #00cc00;
+  --color-text-muted: #aaa;
+  --color-border-light: #6e6e6e;
+  --color-border-dark: #111111;
+  --color-accent: #00ff00;
+  --color-accent-dim: #00cc00;
 
-  --color-surface: #1a1a2e;
-  --color-surface-hover: #252542;
-  --color-surface-active: #2d2d4a;
-
-  --radius-orb: 50%;
+  --font-main: "Courier New", Courier, monospace;
+  --font-size-base: 14px;
+  --radius-window: 0px;
 }
 
-/* Base styles */
+/* Theme: Winamp (Default) */
+[data-theme="winamp"] {
+  --color-bg-base: #1a1a1a;
+  --color-bg-inset: #000000;
+  --color-text-main: #00ff00;
+  --color-text-secondary: #00cc00;
+  --color-text-muted: #aaa;
+  --color-border-light: #6e6e6e;
+  --color-border-dark: #111111;
+  --color-accent: #00ff00;
+  --color-accent-dim: #00cc00;
+  --font-main: "Courier New", Courier, monospace;
+}
+
+/* Theme: Mainframe 70s */
+[data-theme="mainframe_70s"] {
+  --color-bg-base: #000000;
+  --color-bg-inset: #110800;
+  --color-text-main: #ffb000; /* Amber */
+  --color-text-secondary: #cc8800;
+  --color-text-muted: #664400;
+  --color-border-light: #ffb000;
+  --color-border-dark: #332200;
+  --color-accent: #ffb000;
+  --color-accent-dim: #cc8800;
+  --font-main: "Courier New", Courier, monospace;
+}
+
+/* Theme: Homebrew 80s (C64) */
+[data-theme="homebrew_80s"] {
+  --color-bg-base: #4040e0; /* C64 Blue */
+  --color-bg-inset: #a0a0ff; /* C64 Light Blue */
+  --color-text-main: #4040e0; /* Blue text on light blue */
+  --color-text-secondary: #ffffff;
+  --color-text-muted: #eeeeee;
+  --color-border-light: #a0a0ff;
+  --color-border-dark: #4040e0;
+  --color-accent: #ffffff;
+  --color-accent-dim: #eeeeee;
+  --font-main: "Courier New", Courier, monospace; /* Placeholder for pixel font */
+}
+
+/* Theme: Desktop 90s (Windows 3.1) */
+[data-theme="desktop_90s"] {
+  --color-bg-base: #008080; /* Teal Desktop */
+  --color-bg-inset: #ffffff; /* White Notepad */
+  --color-text-main: #000000;
+  --color-text-secondary: #000080; /* Blue Title Text */
+  --color-text-muted: #444444;
+  --color-border-light: #ffffff; /* Bevel Highlight */
+  --color-border-dark: #808080; /* Bevel Shadow */
+  --color-accent: #000080; /* Active Blue */
+  --color-accent-dim: #000040;
+  --font-main: "Arial", sans-serif;
+}
+
+/* Theme: Modern 10s (Material / Clean) */
+[data-theme="modern_10s"] {
+  --color-bg-base: #f0f2f5;
+  --color-bg-inset: #ffffff;
+  --color-text-main: #1c1e21;
+  --color-text-secondary: #65676b;
+  --color-text-muted: #b0b3b8;
+  --color-border-light: #e4e6eb;
+  --color-border-dark: #ccd0d5;
+  --color-accent: #1877f2; /* Social Blue */
+  --color-accent-dim: #166fe5;
+  --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Theme: Futuristic 20s (Glassmorphism) */
+[data-theme="futuristic_20s"] {
+  --color-bg-base: #09090b;
+  --color-bg-inset: rgba(255, 255, 255, 0.05);
+  --color-text-main: #ffffff;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #52525b;
+  --color-border-light: rgba(255, 255, 255, 0.1);
+  --color-border-dark: #000000;
+  --color-accent: #6366f1; /* Indigo */
+  --color-accent-dim: #4f46e5;
+  --font-main: "Inter", system-ui, sans-serif;
+}
+
+/* Base styles using variables */
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-main);
+  font-size: var(--font-size-base, 14px);
+  background-color: var(--color-bg-base);
+  color: var(--color-text-main);
+  overflow: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Orb animations */
-@keyframes pulse-idle {
-  0%, 100% { transform: scale(1); opacity: 0.8; }
-  50% { transform: scale(1.05); opacity: 1; }
+/* Universal Window Construction */
+.winamp-window {
+  background: var(--color-bg-base);
+  border-top: 1px solid var(--color-border-light);
+  border-left: 1px solid var(--color-border-light);
+  border-right: 1px solid var(--color-border-dark);
+  border-bottom: 1px solid var(--color-border-dark);
+  box-shadow: inset 1px 1px 0px rgba(255,255,255,0.1);
+  position: relative;
+  transition: all 0.3s ease;
 }
 
-@keyframes pulse-listening {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); }
-  50% { transform: scale(1.1); box-shadow: 0 0 20px 10px rgba(99, 102, 241, 0.3); }
+/* 90s Overrides */
+[data-theme="desktop_90s"] .winamp-window {
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  box-shadow: 1px 1px 0px #000000;
 }
 
-@keyframes spin-thinking {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* 10s Overrides (Flat/Card) */
+[data-theme="modern_10s"] .winamp-window {
+  border: none;
+  border-radius: 8px;
+  background: var(--color-bg-inset);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  margin: 4px;
 }
 
-.orb-idle {
-  animation: pulse-idle 3s ease-in-out infinite;
+/* 20s Overrides (Glass) */
+[data-theme="futuristic_20s"] .winamp-window {
+  background: var(--color-bg-inset);
+  border: 1px solid var(--color-border-light);
+  border-radius: 16px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  margin: 6px;
 }
 
-.orb-listening {
-  animation: pulse-listening 1s ease-in-out infinite;
+.winamp-titlebar {
+  background: linear-gradient(90deg, #000088 0%, #0000cc 50%, #000088 100%);
+  height: 18px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  cursor: grab;
+  border-bottom: 1px solid #000;
+  color: white;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  justify-content: space-between;
 }
 
-.orb-thinking {
-  animation: spin-thinking 2s linear infinite;
+[data-theme="mainframe_70s"] .winamp-titlebar {
+    background: none;
+    border-bottom: 2px dashed var(--color-accent);
+    color: var(--color-accent);
 }
 
-/* Scrollbar styling */
+[data-theme="homebrew_80s"] .winamp-titlebar {
+    background: #a0a0ff;
+    color: #4040e0;
+    border: none;
+    justify-content: center;
+}
+
+[data-theme="desktop_90s"] .winamp-titlebar {
+    background: #000080;
+    color: white;
+    border: none;
+    font-family: Arial, sans-serif;
+    text-transform: capitalize;
+}
+
+[data-theme="modern_10s"] .winamp-titlebar {
+    background: transparent;
+    color: var(--color-text-main);
+    border-bottom: 1px solid var(--color-border-light);
+    height: 32px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+    padding: 0 12px;
+}
+
+[data-theme="futuristic_20s"] .winamp-titlebar {
+    background: transparent;
+    color: var(--color-text-secondary);
+    border-bottom: 1px solid var(--color-border-light);
+    height: 40px;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    padding: 0 16px;
+}
+
+.winamp-inset {
+  background-color: var(--color-bg-inset);
+  border-top: 1px solid var(--color-border-dark);
+  border-left: 1px solid var(--color-border-dark);
+  border-right: 1px solid var(--color-border-light);
+  border-bottom: 1px solid var(--color-border-light);
+  color: var(--color-text-main);
+}
+
+[data-theme="desktop_90s"] .winamp-inset {
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-bottom: 1px solid #ffffff;
+    border-right: 1px solid #ffffff;
+    background: #ffffff;
+    color: black;
+}
+
+[data-theme="modern_10s"] .winamp-inset {
+    border: none;
+    background: transparent;
+}
+
+[data-theme="futuristic_20s"] .winamp-inset {
+    border: none;
+    background: transparent;
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-surface);
+  background: var(--color-bg-base);
+  border-left: 1px solid var(--color-border-light);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-surface-active);
-  border-radius: 3px;
+  background: var(--color-border-light);
+  border: 1px solid var(--color-border-light);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
+[data-theme="modern_10s"] ::-webkit-scrollbar,
+[data-theme="futuristic_20s"] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+[data-theme="modern_10s"] ::-webkit-scrollbar-track {
+  background: transparent;
+  border: none;
+}
+[data-theme="modern_10s"] ::-webkit-scrollbar-thumb {
+  background: #ccd0d5;
+  border-radius: 3px;
+  border: none;
+}
+
+[data-theme="futuristic_20s"] ::-webkit-scrollbar-track {
+  background: transparent;
+  border: none;
+}
+[data-theme="futuristic_20s"] ::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.2);
+  border-radius: 3px;
+  border: none;
+}
+
+/* Animations */
+@keyframes crt-flicker {
+  0% { opacity: 0.95; }
+  5% { opacity: 1; }
+  10% { opacity: 0.95; }
+  15% { opacity: 1; }
+  100% { opacity: 0.95; }
+}
+
+[data-theme="winamp"] .crt-text, [data-theme="mainframe_70s"] .crt-text {
+  animation: crt-flicker 0.1s infinite;
+  text-shadow: 0 0 2px var(--color-accent);
 }

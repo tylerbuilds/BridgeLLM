@@ -23,9 +23,11 @@ export function MessageList({ messages, isThinking }: MessageListProps) {
 
   if (messages.length === 0 && !isThinking) {
     return (
-      <div className="h-full flex items-center justify-center text-neutral-500 p-4">
-        <p className="text-center text-sm">
-          Say "Hey Assistant" or press Ctrl+Space to start
+      <div className="h-full flex items-center justify-center text-[var(--color-text-secondary)] p-4 font-[family-name:var(--font-main)]">
+        <p className="text-center text-base crt-text">
+          READY.
+          <br />
+          WAITING FOR INPUT...
         </p>
       </div>
     );
@@ -34,7 +36,7 @@ export function MessageList({ messages, isThinking }: MessageListProps) {
   return (
     <div
       ref={scrollRef}
-      className="h-full overflow-y-auto overflow-x-hidden p-4 space-y-3 scroll-smooth"
+      className="h-full overflow-y-auto overflow-x-hidden p-2 space-y-2 scroll-smooth font-[family-name:var(--font-main)]"
       style={{ scrollBehavior: 'smooth' }}
     >
       <AnimatePresence initial={false} mode="popLayout">
@@ -49,14 +51,14 @@ export function MessageList({ messages, isThinking }: MessageListProps) {
         {isThinking && (
           <motion.div
             key="thinking"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 10 }}
+            transition={{ duration: 0.1 }}
             className="flex justify-start"
           >
-            <div className="bg-surface rounded-2xl rounded-bl-sm px-4 py-3 max-w-[85%]">
-              <ThinkingDots />
+            <div className="bg-[var(--color-bg-inset)] border border-[var(--color-accent)] px-3 py-2 max-w-[85%] text-[var(--color-text-main)] text-sm">
+              [PROCESSING...]
             </div>
           </motion.div>
         )}
@@ -70,40 +72,28 @@ function MessageBubble({ message, isLatest }: { message: Message; isLatest: bool
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 20, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      transition={{
-        duration: 0.3,
-        ease: [0.4, 0, 0.2, 1],
-        layout: { duration: 0.2 },
-      }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.15 }}
       className={clsx('flex', isUser ? 'justify-end' : 'justify-start')}
     >
-      <motion.div
-        initial={isLatest && !isUser ? { opacity: 0 } : false}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
+      <div
         className={clsx(
-          'rounded-2xl px-4 py-2.5 max-w-[85%] break-words shadow-sm',
+          'px-3 py-2 max-w-[85%] break-words text-sm shadow-none',
           isUser
-            ? 'bg-primary text-white rounded-br-sm'
-            : 'bg-surface text-neutral-100 rounded-bl-sm border border-neutral-700/50'
+            ? 'bg-[var(--color-accent-dim)] border border-[var(--color-accent)] text-[var(--color-bg-base)]' // Invert for user
+            : 'bg-[var(--color-bg-base)] border border-[var(--color-border-light)] text-[var(--color-text-main)]'
         )}
       >
+        <div className="text-xs mb-0.5 opacity-70 uppercase tracking-widest border-b border-dashed border-[currentColor] pb-1 mb-2">
+          {isUser ? 'USER' : 'CPU'} :: {new Date(message.timestamp).toLocaleTimeString([], { hour12: false })}
+        </div>
         {isLatest && !isUser ? (
           <TypewriterText text={message.content} />
         ) : (
-          <p className="text-sm whitespace-pre-wrap leading-relaxed">{message.content}</p>
+          <p className="whitespace-pre-wrap leading-tight">{message.content}</p>
         )}
-        <p className="text-[10px] opacity-40 mt-1.5">
-          {new Date(message.timestamp).toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </p>
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
@@ -123,7 +113,7 @@ function TypewriterText({ text }: { text: string }) {
     }
 
     let index = 0;
-    const chunkSize = 3; // Characters per tick for faster animation
+    const chunkSize = 5; 
     const interval = setInterval(() => {
       if (index < text.length) {
         setDisplayedText(text.slice(0, index + chunkSize));
@@ -133,44 +123,17 @@ function TypewriterText({ text }: { text: string }) {
         setIsComplete(true);
         clearInterval(interval);
       }
-    }, 10); // 10ms per chunk = fast but visible
+    }, 5); 
 
     return () => clearInterval(interval);
   }, [text, isComplete]);
 
   return (
-    <p className="text-sm whitespace-pre-wrap leading-relaxed">
+    <p className="whitespace-pre-wrap leading-tight">
       {displayedText}
       {!isComplete && (
-        <motion.span
-          animate={{ opacity: [1, 0] }}
-          transition={{ duration: 0.5, repeat: Infinity }}
-          className="inline-block w-0.5 h-4 bg-primary ml-0.5 align-middle"
-        />
+        <span className="inline-block w-2 h-3 bg-[var(--color-accent)] ml-0.5 align-middle animate-pulse" />
       )}
     </p>
-  );
-}
-
-function ThinkingDots() {
-  return (
-    <div className="flex space-x-1.5 py-1">
-      {[0, 1, 2].map((i) => (
-        <motion.div
-          key={i}
-          className="w-2 h-2 bg-neutral-400 rounded-full"
-          animate={{
-            y: [0, -6, 0],
-            opacity: [0.5, 1, 0.5],
-          }}
-          transition={{
-            duration: 0.6,
-            repeat: Infinity,
-            delay: i * 0.15,
-            ease: 'easeInOut',
-          }}
-        />
-      ))}
-    </div>
   );
 }

@@ -59,7 +59,7 @@ export interface AssistantState {
     wakeWordEnabled: boolean;
     hotkey: string;
     voiceOutputEnabled: boolean;
-    theme: 'dark' | 'light';
+    theme: 'winamp' | 'mainframe_70s' | 'homebrew_80s' | 'desktop_90s' | 'modern_10s' | 'futuristic_20s';
   };
   updateSettings: (settings: Partial<AssistantState['settings']>) => void;
 
@@ -126,7 +126,7 @@ export const useAssistantStore = create<AssistantState>()(
         wakeWordEnabled: true, // Enable by default if API key is configured
         hotkey: 'Ctrl+Space',
         voiceOutputEnabled: true,
-        theme: 'dark',
+        theme: 'winamp',
       },
       updateSettings: (updates) =>
         set((state) => ({
