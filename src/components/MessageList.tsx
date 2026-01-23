@@ -103,9 +103,14 @@ function MessageBubble({ message, isLatest, onRegenerate }: MessageBubbleProps) 
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(message.content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API not available or permission denied
+      console.warn('Clipboard write failed');
+    }
   }, [message.content]);
 
   const handleRegenerate = useCallback(() => {
@@ -183,6 +188,18 @@ function MarkdownText({ text }: { text: string }) {
   );
 }
 
+// Validate URL to prevent XSS via javascript: URLs
+function isSafeUrl(url: string): boolean {
+  const trimmed = url.trim().toLowerCase();
+  // Only allow http, https, mailto, and relative URLs
+  return trimmed.startsWith('http://') ||
+         trimmed.startsWith('https://') ||
+         trimmed.startsWith('mailto:') ||
+         trimmed.startsWith('/') ||
+         trimmed.startsWith('#') ||
+         (!trimmed.includes(':') && !trimmed.startsWith('//'));
+}
+
 function renderMarkdown(text: string): string {
   let html = text
     // Escape HTML first
@@ -197,8 +214,14 @@ function renderMarkdown(text: string): string {
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     // Italic (*)
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    // Links [text](url)
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-[var(--color-accent)] underline" target="_blank" rel="noopener">$1</a>')
+    // Links [text](url) - with XSS protection
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, linkText, url) => {
+      if (isSafeUrl(url)) {
+        return `<a href="${url}" class="text-[var(--color-accent)] underline" target="_blank" rel="noopener">${linkText}</a>`;
+      }
+      // Unsafe URL - just show the text
+      return linkText;
+    })
     // Line breaks
     .replace(/\n/g, '<br />');
 
@@ -208,6 +231,16 @@ function renderMarkdown(text: string): string {
 function TypewriterText({ text }: { text: string }) {
   const [displayedText, setDisplayedText] = useState('');
   const [isComplete, setIsComplete] = useState(false);
+  const prevTextRef = useRef(text);
+
+  // Reset when text changes
+  useEffect(() => {
+    if (text !== prevTextRef.current) {
+      setDisplayedText('');
+      setIsComplete(false);
+      prevTextRef.current = text;
+    }
+  }, [text]);
 
   useEffect(() => {
     if (isComplete) return;

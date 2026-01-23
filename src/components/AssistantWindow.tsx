@@ -38,6 +38,13 @@ function useToast() {
 function useSoundEffects(enabled: boolean) {
   const audioContextRef = useRef<AudioContext | null>(null);
 
+  // Cleanup AudioContext on unmount
+  useEffect(() => {
+    return () => {
+      audioContextRef.current?.close();
+    };
+  }, []);
+
   const playSound = useCallback((frequency: number, duration: number, type: OscillatorType = 'sine') => {
     if (!enabled) return;
     try {
@@ -58,7 +65,7 @@ function useSoundEffects(enabled: boolean) {
 
       oscillator.start(ctx.currentTime);
       oscillator.stop(ctx.currentTime + duration);
-    } catch (e) {
+    } catch {
       // Audio not available
     }
   }, [enabled]);
@@ -109,6 +116,9 @@ export function AssistantWindow() {
     document.body.setAttribute('data-theme', settings.theme);
   }, [settings.theme]);
 
+  // Global keyboard shortcuts - use ref to avoid stale closure
+  const handleSendMessageRef = useRef<() => void>(() => {});
+
   // Global keyboard shortcuts
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -123,7 +133,7 @@ export function AssistantWindow() {
       // Ctrl+Enter - send (when input focused)
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
-        handleSendMessage();
+        handleSendMessageRef.current();
       }
     };
 
@@ -183,7 +193,7 @@ export function AssistantWindow() {
   });
 
   // Voice output using Web Speech API
-  const speakRef = useRef<(text: string) => void>();
+  const speakRef = useRef<((text: string) => void) | undefined>(undefined);
   speakRef.current = (text: string) => {
     if (!settings.voiceOutputEnabled || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
@@ -300,8 +310,13 @@ export function AssistantWindow() {
     }
   }, [inputValue, connected, addMessage, setStatus, sounds, addToast]);
 
-  // Regenerate last message
-  const handleRegenerate = useCallback(async (messageId: string) => {
+  // Keep ref in sync for keyboard shortcut
+  useEffect(() => {
+    handleSendMessageRef.current = handleSendMessage;
+  }, [handleSendMessage]);
+
+  // Regenerate last message (messageId available for future use with specific message regeneration)
+  const handleRegenerate = useCallback(async (_messageId: string) => {
     if (!lastMessageRef.current || !connectorRef.current || !connected) return;
     setStatus('thinking');
     sounds.playSend();
@@ -500,7 +515,16 @@ function TitleBar({ title, active }: { title: string; active?: boolean }) {
     );
 }
 
-function WinampButton({ label, icon, primary, active, disabled, onClick }: any) {
+interface WinampButtonProps {
+  label: string;
+  icon: string;
+  primary?: boolean;
+  active?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+}
+
+function WinampButton({ label, icon, primary, active, disabled, onClick }: WinampButtonProps) {
     return (
         <button
             onClick={onClick}
