@@ -5,6 +5,7 @@ import { validateEndpointUrl } from '../lib/security';
 export class WebSocketConnector extends BaseConnector {
   private ws: WebSocket | null = null;
   private reconnectAttempts = 0;
+  private failedReconnects = 0;
   private maxReconnectAttempts = 5;
   private reconnectDelay = 1000;
   private shouldReconnect = true;
@@ -57,8 +58,9 @@ export class WebSocketConnector extends BaseConnector {
               }));
             } else {
               // Token is missing (likely stripped from localStorage for security)
-              // Log warning but don't fail - server will handle auth error
+              // Emit error to notify UI, but don't block connection - server will enforce auth
               console.warn('WebSocket: Bearer auth configured but token is missing. Please re-enter credentials in settings.');
+              this.emit('onError', new Error('Authentication token missing. Please re-enter credentials in settings.'));
             }
           }
 
@@ -131,7 +133,10 @@ export class WebSocketConnector extends BaseConnector {
             }
             // Ignore other message types (pings, status updates, etc.)
           } catch {
-            // Not JSON, treat as plain text
+            // Not JSON, treat as plain text (protocol mismatch or legacy server)
+            if (import.meta.env.DEV) {
+              console.debug('WebSocket: Received non-JSON message, treating as plain text');
+            }
             if (this._chunkCallback) {
               this._chunkCallback(event.data, false);
             }
@@ -152,13 +157,25 @@ export class WebSocketConnector extends BaseConnector {
           this.emit('onStatusChange', 'disconnected');
           this.emit('onDisconnect');
 
-          // Attempt reconnection
+          // Attempt reconnection with capped delay and jitter
           if (this.shouldReconnect && this.reconnectAttempts < this.maxReconnectAttempts) {
             this.reconnectAttempts++;
+            // Cap delay at 30 seconds, add jitter to prevent thundering herd
+            const baseDelay = Math.min(this.reconnectDelay * this.reconnectAttempts, 30000);
+            const jitter = Math.random() * 1000;
+            const delayWithJitter = baseDelay + jitter;
+
             setTimeout(() => {
               console.log(`Reconnection attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts}`);
-              this.connect().catch(console.error);
-            }, this.reconnectDelay * this.reconnectAttempts);
+              this.connect().catch((err) => {
+                console.error('Reconnection failed:', err);
+                this.failedReconnects++;
+                if (this.failedReconnects >= this.maxReconnectAttempts) {
+                  this.emit('onError', new Error(`Reconnection failed after ${this.maxReconnectAttempts} attempts`));
+                  this.shouldReconnect = false;
+                }
+              });
+            }, delayWithJitter);
           }
         };
       } catch (error) {
@@ -198,5 +215,6 @@ export class WebSocketConnector extends BaseConnector {
   enableReconnect(): void {
     this.shouldReconnect = true;
     this.reconnectAttempts = 0;
+    this.failedReconnects = 0;
   }
 }

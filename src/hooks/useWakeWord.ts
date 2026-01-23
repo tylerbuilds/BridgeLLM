@@ -133,14 +133,11 @@ export function useWakeWord(options: UseWakeWordOptions = {}): UseWakeWordResult
   const onWakeWordDetectedRef = useRef(onWakeWordDetected);
   const onErrorRef = useRef(onError);
 
-  // Keep callback refs updated
+  // Keep callback refs updated atomically (single effect prevents race conditions)
   useEffect(() => {
     onWakeWordDetectedRef.current = onWakeWordDetected;
-  }, [onWakeWordDetected]);
-
-  useEffect(() => {
     onErrorRef.current = onError;
-  }, [onError]);
+  }, [onWakeWordDetected, onError]);
 
   // Handle wake word events
   const handleEvent = useCallback((event: WakeWordEvent) => {

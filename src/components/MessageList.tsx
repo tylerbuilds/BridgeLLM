@@ -188,9 +188,19 @@ function MarkdownText({ text }: { text: string }) {
   );
 }
 
-// Validate URL to prevent XSS via javascript: URLs
+// Validate URL to prevent XSS via dangerous URL schemes
 function isSafeUrl(url: string): boolean {
   const trimmed = url.trim().toLowerCase();
+
+  // Explicitly block dangerous schemes
+  const dangerousSchemes = [
+    'javascript:', 'vbscript:', 'data:', 'blob:',
+    'file:', 'ftp:', 'jar:', 'about:'
+  ];
+  if (dangerousSchemes.some(scheme => trimmed.startsWith(scheme))) {
+    return false;
+  }
+
   // Only allow http, https, mailto, and relative URLs
   return trimmed.startsWith('http://') ||
          trimmed.startsWith('https://') ||
@@ -217,7 +227,9 @@ function renderMarkdown(text: string): string {
     // Links [text](url) - with XSS protection
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, linkText, url) => {
       if (isSafeUrl(url)) {
-        return `<a href="${url}" class="text-[var(--color-accent)] underline" target="_blank" rel="noopener">${linkText}</a>`;
+        // Escape url to prevent attribute injection
+        const safeUrl = url.replace(/"/g, '&quot;');
+        return `<a href="${safeUrl}" class="text-[var(--color-accent)] underline" target="_blank" rel="noopener noreferrer">${linkText}</a>`;
       }
       // Unsafe URL - just show the text
       return linkText;

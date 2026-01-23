@@ -77,11 +77,16 @@ function checkIsTauri(): boolean {
 
 /**
  * Get the default Vosk model path
+ * Detects environment and returns appropriate path
  */
 function getDefaultModelPath(): string {
-  // In development, use the models directory
-  // In production, this would be bundled with the app
-  return '/mnt/data/projects/plug-in-assistant/models/vosk-model-small-en-us-0.15';
+  // In development, use absolute path to local models directory
+  // In production, use relative path from app bundle
+  if (import.meta.env.DEV) {
+    return '/mnt/data/projects/plug-in-assistant/models/vosk-model-small-en-us-0.15';
+  }
+  // Tauri resolves relative paths from the app resources directory
+  return 'models/vosk-model-small-en-us-0.15';
 }
 
 /**
@@ -296,6 +301,7 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
   }, []);
 
   // Auto start/stop based on settings
+  // Note: start/stop removed from deps to prevent effect churn - they're stable refs
   useEffect(() => {
     console.log('[NativeWakeWord] Auto-start effect:', {
       isTauri: isTauriEnv,
@@ -311,12 +317,13 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
 
     if (wakeWordEnabled && !isListening && !isInitializing) {
       console.log('[NativeWakeWord] Starting wake word detection...');
-      start();
+      start().catch(() => {}); // Error already handled in start()
     } else if (!wakeWordEnabled && isListening) {
       console.log('[NativeWakeWord] Stopping wake word detection...');
-      stop();
+      stop().catch(() => {}); // Error already logged in stop()
     }
-  }, [isTauriEnv, wakeWordEnabled, isListening, isInitializing, start, stop]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTauriEnv, wakeWordEnabled, isListening, isInitializing]);
 
   return {
     isListening,

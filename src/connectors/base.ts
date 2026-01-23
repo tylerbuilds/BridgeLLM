@@ -62,8 +62,7 @@ export abstract class BaseConnector implements AssistantConnector {
   ): void {
     const handler = this._events[event];
     if (handler) {
-      // @ts-expect-error - TypeScript can't infer the correct type here
-      handler(...args);
+      (handler as (...args: unknown[]) => void)(...args);
     }
   }
 }

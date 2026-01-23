@@ -173,10 +173,12 @@ export function AssistantWindow() {
   const [inputValue, setInputValue] = useState('');
   const [streamingContent, setStreamingContent] = useState('');
   const streamingContentRef = useRef('');
+  const streamingUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const connectorRef = useRef<AssistantConnector | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const processingTranscriptionRef = useRef(false);
   const lastMessageRef = useRef<string | null>(null);
+  const lastTranscriptionRef = useRef<{ text: string; timestamp: number } | null>(null);
 
   const [isTauri, setIsTauri] = useState(false);
   const { toasts, addToast } = useToast();
@@ -236,6 +238,16 @@ export function AssistantWindow() {
       setStatus('idle');
       return;
     }
+
+    // Prevent duplicate transcriptions (same text within 2 seconds)
+    const now = Date.now();
+    const lastTrans = lastTranscriptionRef.current;
+    if (lastTrans && lastTrans.text === text.trim() && (now - lastTrans.timestamp) < 2000) {
+      console.log('[AssistantWindow] Ignoring duplicate transcription:', text);
+      return;
+    }
+    lastTranscriptionRef.current = { text: text.trim(), timestamp: now };
+
     processingTranscriptionRef.current = true;
     streamingContentRef.current = '';
     setStreamingContent('');
@@ -268,6 +280,27 @@ export function AssistantWindow() {
   useWakeWord({
     onWakeWordDetected: !isTauri && shouldEnableBrowserWakeWord ? handleWakeWordDetected : undefined,
   });
+
+  // Stop all voice activity (capture, playback, TTS)
+  const handleStop = useCallback(() => {
+    console.log('[AssistantWindow] Stop button pressed - stopping all voice activity');
+
+    // Stop native voice capture
+    if (isTauri && nativeWakeWord.isCapturing) {
+      nativeWakeWord.stop();
+    }
+
+    // Stop audio playback (Kokoro TTS)
+    audioPlayer.stop();
+
+    // Stop Web Speech TTS
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+
+    // Reset status
+    setStatus('idle');
+  }, [isTauri, nativeWakeWord, audioPlayer, setStatus]);
 
   // Voice output using Web Speech API
   const speakRef = useRef<((text: string) => void) | undefined>(undefined);
@@ -339,11 +372,15 @@ export function AssistantWindow() {
 
               if (done) {
                 // Wait for audio to finish before continuing conversation
+                // Max 60 seconds (600 retries * 100ms) to prevent infinite loop
+                let audioCheckRetries = 0;
+                const maxAudioCheckRetries = 600;
                 const checkAudioDone = () => {
-                  if (!audioPlayer.isPlaying()) {
+                  if (!audioPlayer.isPlaying() || audioCheckRetries >= maxAudioCheckRetries) {
                     setStatus('idle');
                     nativeWakeWord.continueConversation?.();
                   } else {
+                    audioCheckRetries++;
                     setTimeout(checkAudioDone, 100);
                   }
                 };
@@ -377,7 +414,13 @@ export function AssistantWindow() {
             receivedAudioRef.current = false; // Reset for next message
           } else {
             streamingContentRef.current += chunk;
-            setStreamingContent(streamingContentRef.current);
+            // Debounce streaming updates to reduce re-renders (update every 50ms max)
+            if (!streamingUpdateTimeoutRef.current) {
+              streamingUpdateTimeoutRef.current = setTimeout(() => {
+                setStreamingContent(streamingContentRef.current);
+                streamingUpdateTimeoutRef.current = null;
+              }, 50);
+            }
           }
         });
         await connector.connect();
@@ -393,6 +436,7 @@ export function AssistantWindow() {
     initConnector();
     return () => {
       if(reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+      if(streamingUpdateTimeoutRef.current) clearTimeout(streamingUpdateTimeoutRef.current);
       connectorRef.current?.disconnect();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -585,7 +629,7 @@ export function AssistantWindow() {
                      <WinampButton
                         label="STOP"
                         icon="■"
-                        onClick={() => setStatus('idle')}
+                        onClick={handleStop}
                      />
                      <WinampButton
                         label="MIC"
