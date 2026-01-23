@@ -122,8 +122,8 @@ export const useAssistantStore = create<AssistantState>()(
 
       // Settings
       settings: {
-        wakeWord: 'Hey Assistant',
-        wakeWordEnabled: true,
+        wakeWord: 'porcupine', // Default to built-in Porcupine keyword
+        wakeWordEnabled: false, // Disabled by default until API key is configured
         hotkey: 'Ctrl+Space',
         voiceOutputEnabled: true,
         theme: 'dark',

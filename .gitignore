@@ -31,10 +31,37 @@ src-tauri/icons/*.ico~
 *.sln
 *.sw?
 
-# Environment
+# Environment and secrets - NEVER COMMIT
 .env
 .env.local
 .env.*.local
+.env.production
+.env.development
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+*.credentials
+.picovoice_key
 
 # Test coverage
 coverage/
+
+# OS files
+Thumbs.db
+ehthumbs.db
+
+# Package manager locks (keep package-lock.json)
+yarn.lock
+pnpm-lock.yaml
+
+# Tauri build artifacts
+*.deb
+*.rpm
+*.AppImage
+*.dmg
+*.msi
+*.exe
+*.app

@@ -5,6 +5,8 @@ import { MessageList } from './MessageList';
 import { ConnectorForm } from './ConnectorForm';
 import { useAssistantStore, type ConnectorConfig } from '../stores/assistant';
 import { createConnector, type AssistantConnector } from '../connectors';
+import { useWakeWord } from '../hooks/useWakeWord';
+import { WakeWordDetector } from '../voice/WakeWordDetector';
 import { clsx } from 'clsx';
 
 export function AssistantWindow() {
@@ -18,12 +20,36 @@ export function AssistantWindow() {
     getActiveConnector,
     view,
     setView,
+    settings,
   } = useAssistantStore();
 
   const [inputValue, setInputValue] = useState('');
   const [streamingContent, setStreamingContent] = useState('');
   const connectorRef = useRef<AssistantConnector | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Wake word detection
+  const handleWakeWordDetected = useCallback((keyword: string) => {
+    console.log('Wake word detected:', keyword);
+    // Only activate if we're in idle state and not already thinking
+    if (status === 'idle') {
+      setStatus('listening');
+      // Focus the input field for immediate typing or voice capture
+      inputRef.current?.focus();
+    }
+  }, [status, setStatus]);
+
+  const {
+    isListening: isWakeWordListening,
+    isInitializing: isWakeWordInitializing,
+    error: wakeWordError,
+    isSupported: isWakeWordSupported,
+  } = useWakeWord({
+    onWakeWordDetected: handleWakeWordDetected,
+    onError: (error) => {
+      console.error('Wake word error:', error);
+    },
+  });
 
   // Initialize connector when active connector changes
   const activeConfig = getActiveConnector();
@@ -131,6 +157,14 @@ export function AssistantWindow() {
           {activeConfig?.name || 'Plug-In Assistant'}
         </h1>
         <div className="flex items-center gap-2">
+          {/* Wake Word Status Indicator */}
+          {settings.wakeWordEnabled && isWakeWordSupported && (
+            <WakeWordStatus
+              isListening={isWakeWordListening}
+              isInitializing={isWakeWordInitializing}
+              error={wakeWordError}
+            />
+          )}
           <ConnectionStatus connected={connected} />
           <button
             onClick={() => setView('settings')}
@@ -244,6 +278,62 @@ function ConnectionStatus({ connected }: { connected: boolean }) {
   );
 }
 
+interface WakeWordStatusProps {
+  isListening: boolean;
+  isInitializing: boolean;
+  error: { code: string; message: string } | null;
+}
+
+function WakeWordStatus({ isListening, isInitializing, error }: WakeWordStatusProps) {
+  const getStatusInfo = () => {
+    if (error) {
+      return {
+        color: 'bg-red-500',
+        text: 'Error',
+        title: error.message,
+      };
+    }
+    if (isInitializing) {
+      return {
+        color: 'bg-amber-500 animate-pulse',
+        text: 'Starting...',
+        title: 'Initializing wake word detection',
+      };
+    }
+    if (isListening) {
+      return {
+        color: 'bg-cyan-500 animate-pulse',
+        text: 'Listening',
+        title: 'Listening for wake word',
+      };
+    }
+    return {
+      color: 'bg-neutral-500',
+      text: 'Inactive',
+      title: 'Wake word detection inactive',
+    };
+  };
+
+  const { color, text, title } = getStatusInfo();
+
+  return (
+    <div className="flex items-center gap-1.5" title={title}>
+      <div className={clsx('w-2 h-2 rounded-full', color)} />
+      <span className="text-xs text-neutral-500">{text}</span>
+      {/* Microphone icon indicator */}
+      <MicIcon className={clsx('w-3.5 h-3.5', error ? 'text-red-400' : isListening ? 'text-cyan-400' : 'text-neutral-500')} />
+    </div>
+  );
+}
+
+function MicIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+    </svg>
+  );
+}
+
 function SettingsView({ onBack }: { onBack: () => void }) {
   const {
     connectors,
@@ -336,25 +426,59 @@ function SettingsView({ onBack }: { onBack: () => void }) {
       {/* Wake Word Settings */}
       <section className="space-y-3">
         <h3 className="text-sm font-medium text-neutral-400">Voice Activation</h3>
-        <div className="space-y-2">
-          <label className="flex items-center justify-between">
-            <span className="text-sm">Wake Word</span>
-            <input
-              type="text"
-              value={settings.wakeWord}
-              onChange={(e) => updateSettings({ wakeWord: e.target.value })}
-              className="px-3 py-1.5 rounded-lg bg-surface border border-neutral-700 text-sm w-40"
-            />
-          </label>
+        <div className="space-y-3">
           <label className="flex items-center justify-between">
             <span className="text-sm">Enable Wake Word</span>
             <input
               type="checkbox"
               checked={settings.wakeWordEnabled}
               onChange={(e) => updateSettings({ wakeWordEnabled: e.target.checked })}
-              className="w-4 h-4"
+              className="w-4 h-4 accent-primary"
             />
           </label>
+          <div className="space-y-1.5">
+            <label className="flex items-center justify-between">
+              <span className="text-sm">Wake Word</span>
+              <select
+                value={settings.wakeWord.toLowerCase()}
+                onChange={(e) => updateSettings({ wakeWord: e.target.value })}
+                className="px-3 py-1.5 rounded-lg bg-surface border border-neutral-700 text-sm"
+                disabled={!settings.wakeWordEnabled}
+              >
+                {WakeWordDetector.getAvailableKeywords().map((keyword) => (
+                  <option key={keyword} value={keyword}>
+                    {keyword.charAt(0).toUpperCase() + keyword.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-xs text-neutral-500">
+              Say the wake word to activate voice input
+            </p>
+          </div>
+          {!WakeWordDetector.isSupported() && (
+            <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/20">
+              <p className="text-xs text-red-400">
+                Wake word detection is not supported in this browser. Please use Chrome or Edge.
+              </p>
+            </div>
+          )}
+          {settings.wakeWordEnabled && !import.meta.env.VITE_PICOVOICE_ACCESS_KEY && (
+            <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
+              <p className="text-xs text-amber-400">
+                Picovoice access key not configured. Add VITE_PICOVOICE_ACCESS_KEY to your environment variables.
+                Get a free key at{' '}
+                <a
+                  href="https://console.picovoice.ai/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-amber-300"
+                >
+                  console.picovoice.ai
+                </a>
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
