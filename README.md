@@ -51,7 +51,7 @@ Pick your era. Hear the authentic sounds. Feel the interface respond like it did
 
 ### Download
 
-Get the latest release from [GitHub Releases](https://github.com/tylerbuilds/plug-in-assistant/releases):
+Get the latest release from [GitHub Releases](https://github.com/tylerbuilds/BridgeLLM/releases):
 
 | Platform | Download |
 |----------|----------|
@@ -71,8 +71,8 @@ Get the latest release from [GitHub Releases](https://github.com/tylerbuilds/plu
 ```bash
 # Prerequisites: Node.js 18+, Rust 1.70+
 
-git clone https://github.com/tylerbuilds/plug-in-assistant.git
-cd plug-in-assistant
+git clone https://github.com/tylerbuilds/BridgeLLM.git
+cd BridgeLLM
 npm install
 npm run tauri dev      # Development
 npm run tauri build    # Production
@@ -331,7 +331,7 @@ npm run lint            # Lint check
 ### Project Structure
 
 ```
-plug-in-assistant/
+BridgeLLM/
 ├── src/                  # React frontend
 │   ├── components/       # UI components
 │   ├── lib/              # Utilities (sounds, speech, etc.)
@@ -381,8 +381,8 @@ Free to use, modify, and distribute. Attribution appreciated but not required.
 
 - **Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
 - **Author:** [tylerbuilds.com](https://tylerbuilds.com)
-- **GitHub:** [github.com/tylerbuilds/plug-in-assistant](https://github.com/tylerbuilds/plug-in-assistant)
-- **Releases:** [Download](https://github.com/tylerbuilds/plug-in-assistant/releases)
+- **GitHub:** [github.com/tylerbuilds/BridgeLLM](https://github.com/tylerbuilds/BridgeLLM)
+- **Releases:** [Download](https://github.com/tylerbuilds/BridgeLLM/releases)
 
 ---
 

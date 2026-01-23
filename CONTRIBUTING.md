@@ -80,8 +80,8 @@ xcode-select --install
 
 ```bash
 # Clone your fork
-git clone https://github.com/YOUR-USERNAME/plug-in-assistant.git
-cd plug-in-assistant
+git clone https://github.com/YOUR-USERNAME/BridgeLLM.git
+cd BridgeLLM
 
 # Install dependencies
 npm install
@@ -93,7 +93,7 @@ npm run tauri dev
 ## Project Structure
 
 ```
-plug-in-assistant/
+BridgeLLM/
 ├── src/                      # React frontend
 │   ├── components/           # UI components
 │   │   ├── AssistantWindow.tsx   # Main window

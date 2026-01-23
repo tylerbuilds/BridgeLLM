@@ -1,7 +1,7 @@
 # BridgeLLM - Marketing Specification
 
 **Website:** https://bridgellm.tylerbuilds.com
-**GitHub:** https://github.com/tylerbuilds/plug-in-assistant
+**GitHub:** https://github.com/tylerbuilds/BridgeLLM
 
 ---
 
@@ -448,7 +448,7 @@ For web developers recreating the aesthetic:
 ## Links
 
 - **Website:** https://bridgellm.tylerbuilds.com
-- **GitHub:** https://github.com/tylerbuilds/plug-in-assistant
+- **GitHub:** https://github.com/tylerbuilds/BridgeLLM
 - **Downloads:** https://bridgellm.tylerbuilds.com/downloads
 
 ---
