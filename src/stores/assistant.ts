@@ -139,8 +139,15 @@ export const useAssistantStore = create<AssistantState>()(
     }),
     {
       name: 'plug-in-assistant-storage',
+      // Security: Exclude auth credentials from localStorage persistence.
+      // Only persist the auth type (bearer/basic/apikey), not the actual secrets.
+      // Users must re-enter credentials on app restart.
+      // TODO: Consider implementing Tauri secure store for credential persistence.
       partialize: (state) => ({
-        connectors: state.connectors,
+        connectors: state.connectors.map((c) => ({
+          ...c,
+          auth: c.auth ? { type: c.auth.type } : undefined, // Only persist auth type, not secrets
+        })),
         activeConnectorId: state.activeConnectorId,
         settings: state.settings,
       }),

@@ -1,5 +1,6 @@
 import { BaseConnector } from './base';
 import type { ConnectorConfig } from '../stores/assistant';
+import { validateEndpointUrl } from '../lib/security';
 
 /**
  * MCP (Model Context Protocol) Connector
@@ -29,6 +30,12 @@ export class MCPConnector extends BaseConnector {
       // Ensure endpoint is a valid URL
       if (!endpoint.startsWith('http://') && !endpoint.startsWith('https://')) {
         throw new Error('MCP connector requires an HTTP(S) endpoint in browser mode');
+      }
+
+      // Security: Validate endpoint URL to prevent SSRF
+      const validation = validateEndpointUrl(endpoint);
+      if (!validation.valid) {
+        throw new Error(validation.error);
       }
 
       this.baseUrl = endpoint.replace(/\/$/, ''); // Remove trailing slash

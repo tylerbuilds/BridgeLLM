@@ -1,5 +1,6 @@
 import { BaseConnector } from './base';
 import type { ConnectorConfig } from '../stores/assistant';
+import { validateEndpointUrl } from '../lib/security';
 
 export class RestConnector extends BaseConnector {
   private abortController: AbortController | null = null;
@@ -13,6 +14,12 @@ export class RestConnector extends BaseConnector {
     this.emit('onStatusChange', 'connecting');
 
     try {
+      // Security: Validate endpoint URL to prevent SSRF
+      const validation = validateEndpointUrl(this._config.endpoint);
+      if (!validation.valid) {
+        throw new Error(validation.error);
+      }
+
       const headers = this.getAuthHeaders();
 
       // Try a HEAD request to verify connectivity

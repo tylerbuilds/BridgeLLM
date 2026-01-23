@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { clsx } from 'clsx';
 import type { ConnectorConfig } from '../stores/assistant';
+import { validateEndpointUrl } from '../lib/security';
 
 interface ConnectorFormProps {
   connector?: ConnectorConfig;
@@ -24,9 +25,18 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
   const [voiceInput, setVoiceInput] = useState(connector?.features.voiceInput ?? true);
   const [voiceOutput, setVoiceOutput] = useState(connector?.features.voiceOutput ?? true);
   const [isDefault, setIsDefault] = useState(connector?.isDefault ?? false);
+  const [urlError, setUrlError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Security: Validate endpoint URL before saving
+    const validation = validateEndpointUrl(endpoint);
+    if (!validation.valid) {
+      setUrlError(validation.error || 'Invalid URL');
+      return;
+    }
+    setUrlError(null);
 
     const config: Omit<ConnectorConfig, 'id'> & { id?: string } = {
       ...(connector?.id && { id: connector.id }),
@@ -96,11 +106,20 @@ export function ConnectorForm({ connector, onSave, onCancel }: ConnectorFormProp
         <input
           type="url"
           value={endpoint}
-          onChange={(e) => setEndpoint(e.target.value)}
+          onChange={(e) => {
+            setEndpoint(e.target.value);
+            setUrlError(null); // Clear error on change
+          }}
           placeholder={type === 'websocket' ? 'wss://your-server.com/ws' : 'https://api.your-server.com'}
           required
-          className="w-full px-3 py-2 rounded-lg bg-surface border border-neutral-700 text-sm font-mono focus:outline-none focus:border-primary"
+          className={clsx(
+            'w-full px-3 py-2 rounded-lg bg-surface border text-sm font-mono focus:outline-none',
+            urlError ? 'border-red-500 focus:border-red-500' : 'border-neutral-700 focus:border-primary'
+          )}
         />
+        {urlError && (
+          <p className="mt-1 text-xs text-red-500">{urlError}</p>
+        )}
       </div>
 
       {/* Authentication */}

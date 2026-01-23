@@ -20,9 +20,10 @@ function App() {
     };
   }, [setView]);
 
-  // Add a demo connector if none exist (for development)
+  // Add a demo connector if none exist (only in development mode)
+  // Security: Demo connectors with localhost endpoints should not exist in production
   useEffect(() => {
-    if (connectors.length === 0) {
+    if (import.meta.env.DEV && connectors.length === 0) {
       addConnector({
         id: 'demo-zeus',
         name: 'Zeus Assistant (Demo)',

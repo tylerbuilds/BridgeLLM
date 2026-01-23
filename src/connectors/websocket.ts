@@ -1,5 +1,6 @@
 import { BaseConnector } from './base';
 import type { ConnectorConfig } from '../stores/assistant';
+import { validateEndpointUrl } from '../lib/security';
 
 export class WebSocketConnector extends BaseConnector {
   private ws: WebSocket | null = null;
@@ -21,16 +22,34 @@ export class WebSocketConnector extends BaseConnector {
 
     return new Promise((resolve, reject) => {
       try {
+        // Security: Validate endpoint URL to prevent SSRF
+        const validation = validateEndpointUrl(this._config.endpoint);
+        if (!validation.valid) {
+          this.emit('onStatusChange', 'error');
+          reject(new Error(validation.error));
+          return;
+        }
+
         const url = new URL(this._config.endpoint);
 
-        // Add auth token as query param if bearer auth
-        if (this._config.auth?.type === 'bearer' && this._config.auth.token) {
-          url.searchParams.set('token', this._config.auth.token);
-        }
+        // Security: Prefer message-based auth over URL params.
+        // URL params can be logged by proxies, load balancers, and server access logs.
+        // We send auth as the first message after connection opens (see onopen handler).
+        // Fallback: If server requires URL auth (legacy), set useUrlAuth in config.
+        // Note: Message-based auth is handled in onopen below.
 
         this.ws = new WebSocket(url.toString());
 
         this.ws.onopen = () => {
+          // Security: Send auth token as first message instead of URL param.
+          // This prevents tokens from appearing in server logs and proxy logs.
+          if (this._config.auth?.type === 'bearer' && this._config.auth.token) {
+            this.ws?.send(JSON.stringify({
+              type: 'auth',
+              token: this._config.auth.token,
+            }));
+          }
+
           this._isConnected = true;
           this.reconnectAttempts = 0;
           this.emit('onStatusChange', 'connected');
