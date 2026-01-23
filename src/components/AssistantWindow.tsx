@@ -111,11 +111,11 @@ function useAudioPlayer() {
 }
 
 // Theme-aware sound effects hook
-function useThemeSounds(theme: Theme, enabled: boolean) {
+function useThemeSounds(theme: Theme, enabled: boolean, volume: number) {
   // Memoize the sound player to avoid recreating on every render
   const sounds = useMemo(
-    () => createThemeSoundPlayer(theme, enabled),
-    [theme, enabled]
+    () => createThemeSoundPlayer(theme, enabled, volume),
+    [theme, enabled, volume]
   );
 
   return sounds;
@@ -148,7 +148,11 @@ export function AssistantWindow() {
 
   const [isTauri, setIsTauri] = useState(false);
   const { toasts, addToast } = useToast();
-  const sounds = useThemeSounds(settings.theme as Theme, settings.soundEnabled ?? true);
+  const sounds = useThemeSounds(
+    settings.theme as Theme,
+    settings.soundEnabled ?? true,
+    settings.soundVolume ?? 70
+  );
   const audioPlayer = useAudioPlayer();
   const receivedAudioRef = useRef(false); // Track if backend sent audio (Kokoro)
 
@@ -757,6 +761,22 @@ function SettingsView({ onBack }: { onBack: () => void }) {
              />
              <span className="text-xs">{(settings.soundEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
         </div>
+
+        {(settings.soundEnabled ?? true) && (
+        <div className="flex items-center gap-2">
+             <span className="w-32 text-xs">SFX_VOL:</span>
+             <input
+                type="range"
+                min="0"
+                max="100"
+                value={settings.soundVolume ?? 70}
+                onChange={(e) => updateSettings({ soundVolume: parseInt(e.target.value, 10) })}
+                className="flex-1 h-2 bg-[var(--color-bg-inset)] appearance-none cursor-pointer accent-[var(--color-accent)]"
+                style={{ maxWidth: '120px' }}
+             />
+             <span className="text-xs w-8 text-right">{settings.soundVolume ?? 70}%</span>
+        </div>
+        )}
 
         <div className="flex items-center gap-2">
              <span className="w-32 text-xs">HOTKEY:</span>

@@ -315,12 +315,19 @@ class ThemeSoundEngine {
 
   /**
    * Play a sound event for the given theme
+   * @param theme - The current UI theme
+   * @param event - The sound event type
+   * @param enabled - Whether sounds are enabled
+   * @param volume - Master volume (0-100, default 100)
    */
-  async play(theme: Theme, event: SoundEvent, enabled: boolean = true): Promise<void> {
-    if (!enabled) return;
+  async play(theme: Theme, event: SoundEvent, enabled: boolean = true, volume: number = 100): Promise<void> {
+    if (!enabled || volume <= 0) return;
 
     const config = SOUND_PACKS[theme]?.[event];
     if (!config) return;
+
+    // Convert volume percentage to multiplier (0-1)
+    const volumeMultiplier = Math.max(0, Math.min(100, volume)) / 100;
 
     try {
       const ctx = this.getContext();
@@ -332,14 +339,14 @@ class ThemeSoundEngine {
 
       // Play noise component if configured
       if (config.noise) {
-        this.playNoise(ctx, config.noise.duration, config.noise.volume);
+        this.playNoise(ctx, config.noise.duration, config.noise.volume * volumeMultiplier);
       }
 
       // Play tones
       if (config.sweep && config.frequencies.length > 1) {
-        this.playSweep(ctx, config);
+        this.playSweep(ctx, config, volumeMultiplier);
       } else {
-        this.playSequence(ctx, config);
+        this.playSequence(ctx, config, volumeMultiplier);
       }
     } catch {
       // Audio not available - fail silently
@@ -349,7 +356,7 @@ class ThemeSoundEngine {
   /**
    * Play a frequency sweep (smooth transition between frequencies)
    */
-  private playSweep(ctx: AudioContext, config: SoundConfig): void {
+  private playSweep(ctx: AudioContext, config: SoundConfig, volumeMultiplier: number): void {
     const oscillator = ctx.createOscillator();
     const gainNode = ctx.createGain();
 
@@ -370,8 +377,9 @@ class ThemeSoundEngine {
       oscillator.frequency.linearRampToValueAtTime(config.frequencies[i], currentTime);
     }
 
-    // Envelope
-    gainNode.gain.setValueAtTime(config.volume, ctx.currentTime);
+    // Envelope with volume multiplier
+    const effectiveVolume = config.volume * volumeMultiplier;
+    gainNode.gain.setValueAtTime(effectiveVolume, ctx.currentTime);
     gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + totalDuration);
 
     oscillator.start(ctx.currentTime);
@@ -381,9 +389,10 @@ class ThemeSoundEngine {
   /**
    * Play a sequence of tones (stepped, with optional delay)
    */
-  private playSequence(ctx: AudioContext, config: SoundConfig): void {
+  private playSequence(ctx: AudioContext, config: SoundConfig, volumeMultiplier: number): void {
     let startTime = ctx.currentTime;
     const delay = (config.delay || 0) / 1000;
+    const effectiveVolume = config.volume * volumeMultiplier;
 
     config.frequencies.forEach((freq, i) => {
       const oscillator = ctx.createOscillator();
@@ -397,9 +406,9 @@ class ThemeSoundEngine {
 
       const duration = config.durations[i] / 1000;
 
-      // Attack and decay envelope
+      // Attack and decay envelope with volume multiplier
       gainNode.gain.setValueAtTime(0, startTime);
-      gainNode.gain.linearRampToValueAtTime(config.volume, startTime + 0.01);
+      gainNode.gain.linearRampToValueAtTime(effectiveVolume, startTime + 0.01);
       gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
       oscillator.start(startTime);
@@ -458,17 +467,20 @@ export function getSoundEngine(): ThemeSoundEngine {
 }
 
 /**
- * React hook for theme-aware sound effects
+ * Create a theme-aware sound player
+ * @param theme - The current UI theme
+ * @param enabled - Whether sounds are enabled
+ * @param volume - Master volume (0-100, default 100)
  */
-export function createThemeSoundPlayer(theme: Theme, enabled: boolean) {
+export function createThemeSoundPlayer(theme: Theme, enabled: boolean, volume: number = 100) {
   const engine = getSoundEngine();
 
   return {
-    playSend: () => engine.play(theme, 'send', enabled),
-    playReceive: () => engine.play(theme, 'receive', enabled),
-    playWakeWord: () => engine.play(theme, 'wakeWord', enabled),
-    playConnect: () => engine.play(theme, 'connect', enabled),
-    playDisconnect: () => engine.play(theme, 'disconnect', enabled),
-    playError: () => engine.play(theme, 'error', enabled),
+    playSend: () => engine.play(theme, 'send', enabled, volume),
+    playReceive: () => engine.play(theme, 'receive', enabled, volume),
+    playWakeWord: () => engine.play(theme, 'wakeWord', enabled, volume),
+    playConnect: () => engine.play(theme, 'connect', enabled, volume),
+    playDisconnect: () => engine.play(theme, 'disconnect', enabled, volume),
+    playError: () => engine.play(theme, 'error', enabled, volume),
   };
 }

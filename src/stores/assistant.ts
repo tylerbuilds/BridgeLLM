@@ -61,6 +61,7 @@ export interface AssistantState {
     hotkey: string;
     voiceOutputEnabled: boolean;
     soundEnabled: boolean;
+    soundVolume: number; // 0-100
     theme: 'winamp' | 'mainframe_70s' | 'homebrew_80s' | 'desktop_90s' | 'modern_10s' | 'futuristic_20s';
   };
   updateSettings: (settings: Partial<AssistantState['settings']>) => void;
@@ -137,6 +138,7 @@ export const useAssistantStore = create<AssistantState>()(
         hotkey: 'Ctrl+Space',
         voiceOutputEnabled: true,
         soundEnabled: true, // UI sound effects enabled by default
+        soundVolume: 70, // Default volume 70%
         theme: 'winamp',
       },
       updateSettings: (updates) =>
