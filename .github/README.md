@@ -1,10 +1,10 @@
-# GitHub Actions CI/CD
+# BridgeLLM CI/CD
 
-This directory contains the GitHub Actions workflows for automated building, testing, and releasing of the Plug-In Assistant Tauri app.
+GitHub Actions workflows for automated building, testing, and releasing of BridgeLLM.
 
 ## Workflows
 
-### 1. Build & Release (`build.yml`)
+### Build & Release (`build.yml`)
 
 **Triggers:**
 - Push to `main` branch
@@ -16,57 +16,26 @@ This directory contains the GitHub Actions workflows for automated building, tes
 | Platform | OS | Target | Artifacts |
 |----------|----|---------| --------- |
 | Linux | Ubuntu 22.04 | x86_64-unknown-linux-gnu | `.deb`, `.AppImage` |
-| macOS | macOS-latest | universal-apple-darwin | `.dmg` (Universal Binary: Intel + Apple Silicon) |
+| macOS | macOS-latest | universal-apple-darwin | `.dmg` (Universal: Intel + Apple Silicon) |
 | Windows | Windows-latest | x86_64-pc-windows-msvc | `.msi`, `.exe` |
 
 **Features:**
 - Cargo caching for faster builds
 - npm dependency caching
-- Universal macOS binaries (Intel + Apple Silicon)
+- Universal macOS binaries
 - Automated GitHub releases on version tags
 - Code signing support (configure secrets for production)
 
-**Required Secrets (Optional, for Code Signing):**
-- `TAURI_SIGNING_PRIVATE_KEY` - Tauri updater private key
-- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` - Password for the private key
+### Dependabot (`dependabot.yml`)
 
-### 2. Test & Lint (`test.yml`)
+Weekly automated updates for:
+- npm dependencies
+- Cargo dependencies
+- GitHub Actions
 
-**Triggers:**
-- Push to `main` branch
-- Pull requests to `main` branch
-
-**Test Jobs:**
-
-#### Frontend Tests
-- TypeScript type checking
-- Frontend build verification
-- Node.js 20 LTS
-
-#### Rust Tests
-- `cargo fmt` formatting check
-- `cargo clippy` linting (treats warnings as errors)
-- `cargo test` unit tests
-- Rust cache for faster CI runs
-
-### 3. Dependabot (`dependabot.yml`)
-
-**Automated Dependency Updates:**
-
-| Ecosystem | Directory | Schedule | Groups |
-|-----------|-----------|----------|--------|
-| npm | `/` | Weekly (Monday) | Tauri, React, Dev dependencies |
-| Cargo | `/src-tauri` | Weekly (Monday) | Tauri, Tokio |
-| GitHub Actions | `/` | Weekly (Monday) | All actions |
-
-**Grouping Strategy:**
-- Related dependencies are grouped together to reduce PR noise
-- Dev dependencies are grouped separately
-- Maximum 10 PRs for npm/cargo, 5 for GitHub Actions
+---
 
 ## Creating a Release
-
-To create a new release:
 
 ```bash
 # 1. Update version in package.json and src-tauri/Cargo.toml
@@ -79,12 +48,12 @@ git push origin v1.0.0
 # 3. GitHub Actions will automatically:
 #    - Build for all platforms
 #    - Create a draft release
-#    - Upload artifacts to the release
+#    - Upload artifacts
 ```
 
-## Local Testing
+---
 
-Before pushing, test locally:
+## Local Testing
 
 ```bash
 # TypeScript check
@@ -100,51 +69,21 @@ cargo clippy --all-targets --all-features
 cargo test --all-features
 ```
 
-## Platform-Specific Notes
+---
 
-### Linux
-- Requires `libwebkit2gtk-4.1-dev` and related libraries
-- Generates `.deb` for Debian/Ubuntu and `.AppImage` for universal compatibility
+## Secrets (Optional)
 
-### macOS
-- Creates universal binaries (Intel + Apple Silicon)
-- Requires separate Rust targets: `aarch64-apple-darwin` and `x86_64-apple-darwin`
-- Generates `.dmg` installer
+For code signing and auto-updates:
 
-### Windows
-- Uses MSVC toolchain
-- Generates `.msi` installer and `.exe` portable executable
+| Secret | Purpose |
+|--------|---------|
+| `TAURI_SIGNING_PRIVATE_KEY` | Tauri updater private key |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Password for the private key |
 
-## Optimization Features
+---
 
-1. **Cargo Cache**: Speeds up Rust builds by caching dependencies
-2. **npm Cache**: Reuses node_modules between runs
-3. **Parallel Builds**: All platforms build simultaneously
-4. **Fail-Fast Disabled**: One platform failure doesn't stop others
+## Links
 
-## Security Considerations
-
-- Code signing is optional but recommended for production releases
-- Configure `TAURI_SIGNING_PRIVATE_KEY` for secure auto-updates
-- Dependabot automatically flags security vulnerabilities
-- Clippy runs with `-D warnings` to enforce code quality
-
-## Troubleshooting
-
-### Build Fails on Linux
-- Ensure all system dependencies are listed in the workflow
-- Check webkit2gtk version compatibility
-
-### macOS Universal Binary Issues
-- Verify both `aarch64-apple-darwin` and `x86_64-apple-darwin` targets are added
-- Check Rust toolchain supports universal binary creation
-
-### Windows MSVC Errors
-- Ensure Visual Studio Build Tools are properly configured
-- Check Windows-specific dependencies in Cargo.toml
-
-## References
-
-- [Tauri CI/CD Guide](https://tauri.app/v1/guides/building/cross-platform)
-- [tauri-action Documentation](https://github.com/tauri-apps/tauri-action)
-- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- **Main README:** [github.com/tylerbuilds/BridgeLLM](https://github.com/tylerbuilds/BridgeLLM)
+- **Tauri CI/CD Guide:** [tauri.app/v1/guides/building/](https://tauri.app/v1/guides/building/)
+- **tauri-action:** [github.com/tauri-apps/tauri-action](https://github.com/tauri-apps/tauri-action)
