@@ -46,6 +46,7 @@ export interface AssistantState {
   addConnector: (connector: ConnectorConfig) => void;
   updateConnector: (id: string, updates: Partial<ConnectorConfig>) => void;
   removeConnector: (id: string) => void;
+  setDefaultConnector: (id: string) => void;
   getActiveConnector: () => ConnectorConfig | undefined;
 
   // Messages
@@ -100,6 +101,14 @@ export const useAssistantStore = create<AssistantState>()(
           connectors: state.connectors.filter((c) => c.id !== id),
           activeConnectorId:
             state.activeConnectorId === id ? null : state.activeConnectorId,
+        })),
+      setDefaultConnector: (id) =>
+        set((state) => ({
+          connectors: state.connectors.map((c) => ({
+            ...c,
+            isDefault: c.id === id,
+          })),
+          activeConnectorId: id,
         })),
       getActiveConnector: () => {
         const state = get();

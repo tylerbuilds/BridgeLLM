@@ -22,13 +22,23 @@ interface Toast {
 
 function useToast() {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const timeoutIds = useRef<Map<string, NodeJS.Timeout>>(new Map());
+
+  // Cleanup all timeouts on unmount
+  useEffect(() => {
+    return () => {
+      timeoutIds.current.forEach(id => clearTimeout(id));
+    };
+  }, []);
 
   const addToast = useCallback((message: string, type: Toast['type'] = 'info') => {
     const id = crypto.randomUUID();
     setToasts(prev => [...prev, { id, message, type }]);
-    setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
+      timeoutIds.current.delete(id);
     }, 3000);
+    timeoutIds.current.set(id, timeoutId);
   }, []);
 
   return { toasts, addToast };
@@ -289,7 +299,8 @@ export function AssistantWindow() {
       if(reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       connectorRef.current?.disconnect();
     };
-  }, [activeConfig?.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeConfig?.id, activeConfig?.name, activeConfig?.auth?.token]);
 
   const handleSendMessage = useCallback(async () => {
     const text = inputValue.trim();
@@ -550,7 +561,7 @@ function SettingsView({ onBack }: { onBack: () => void }) {
     addConnector,
     updateConnector,
     removeConnector,
-    setActiveConnector,
+    setDefaultConnector,
   } = useAssistantStore();
 
   const [showForm, setShowForm] = useState(false);
@@ -568,12 +579,6 @@ function SettingsView({ onBack }: { onBack: () => void }) {
 
   const handleDeleteConnector = (id: string) => {
     if (confirm('Are you sure?')) removeConnector(id);
-  };
-
-  const handleSetDefault = (id: string) => {
-    connectors.forEach((c) => { if (c.isDefault) updateConnector(c.id, { isDefault: false }); });
-    updateConnector(id, { isDefault: true });
-    setActiveConnector(id);
   };
 
   if (showForm || editingConnector) {
@@ -652,7 +657,7 @@ function SettingsView({ onBack }: { onBack: () => void }) {
                     </div>
                     <div className="flex gap-2">
                         {!c.isDefault && (
-                             <button onClick={() => handleSetDefault(c.id)} className="text-[8px] hover:text-white">[SET DEF]</button>
+                             <button onClick={() => setDefaultConnector(c.id)} className="text-[8px] hover:text-white">[SET DEF]</button>
                         )}
                         <button onClick={() => handleDeleteConnector(c.id)} className="text-[8px] text-red-500 hover:text-red-400">[DEL]</button>
                     </div>
