@@ -79,6 +79,24 @@ fn test_wake_word(app_handle: AppHandle) -> Result<(), String> {
     start_wake_word(app_handle, model_path)
 }
 
+// Conversation mode commands
+#[tauri::command]
+fn continue_conversation() -> Result<(), String> {
+    wake_word::continue_conversation();
+    Ok(())
+}
+
+#[tauri::command]
+fn exit_conversation() -> Result<(), String> {
+    wake_word::exit_conversation();
+    Ok(())
+}
+
+#[tauri::command]
+fn is_in_conversation() -> bool {
+    wake_word::is_in_conversation()
+}
+
 fn create_tray_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<Menu<R>, tauri::Error> {
     let show = MenuItem::with_id(app, "show", "Show Assistant", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
@@ -189,7 +207,10 @@ pub fn run() {
             start_wake_word,
             stop_wake_word,
             is_wake_word_running,
-            test_wake_word
+            test_wake_word,
+            continue_conversation,
+            exit_conversation,
+            is_in_conversation
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

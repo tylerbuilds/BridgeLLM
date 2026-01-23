@@ -136,6 +136,13 @@ export function AssistantWindow() {
   const isWakeWordCapturing = isTauri ? nativeWakeWord.isCapturing : false;
   const isWakeWordInitializing = isTauri ? nativeWakeWord.isInitializing : browserWakeWord.isInitializing;
   const isWakeWordSupported = isTauri ? true : browserWakeWord.isSupported;
+  const isInConversation = isTauri ? nativeWakeWord.isInConversation : false;
+
+  // Ref for continue conversation function (used in callbacks)
+  const continueConversationRef = useRef(nativeWakeWord.continueConversation);
+  useEffect(() => {
+    continueConversationRef.current = nativeWakeWord.continueConversation;
+  }, [nativeWakeWord.continueConversation]);
 
   // Initialize connector when active connector changes
   const activeConfig = getActiveConnector();
@@ -223,6 +230,12 @@ export function AssistantWindow() {
             streamingContentRef.current = '';
             setStreamingContent('');
             setStatus('idle');
+
+            // Continue conversation - start listening again without wake word
+            // Small delay to allow any audio playback to finish (TTS future feature)
+            setTimeout(() => {
+              continueConversationRef.current?.();
+            }, 500);
           } else {
             // Accumulate chunks
             streamingContentRef.current += chunk;
@@ -326,11 +339,12 @@ export function AssistantWindow() {
           )}
           {/* Wake Word Status Indicator - only show when actively listening (hide errors) */}
           {/* In Tauri (Vosk), no API key needed. In browser (Picovoice), key required. */}
-          {((isTauri && shouldEnableNativeWakeWord) || (!isTauri && shouldEnableBrowserWakeWord)) && isWakeWordSupported && (isWakeWordListening || isWakeWordCapturing) && (
+          {((isTauri && shouldEnableNativeWakeWord) || (!isTauri && shouldEnableBrowserWakeWord)) && isWakeWordSupported && (isWakeWordListening || isWakeWordCapturing || isInConversation) && (
             <WakeWordStatus
               isListening={isWakeWordListening}
               isCapturing={isWakeWordCapturing}
               isInitializing={isWakeWordInitializing}
+              isInConversation={isInConversation}
               error={null}
             />
           )}
@@ -460,10 +474,11 @@ interface WakeWordStatusProps {
   isListening: boolean;
   isCapturing?: boolean;
   isInitializing: boolean;
+  isInConversation?: boolean;
   error: { code: string; message: string } | null;
 }
 
-function WakeWordStatus({ isListening, isCapturing, isInitializing, error }: WakeWordStatusProps) {
+function WakeWordStatus({ isListening, isCapturing, isInitializing, isInConversation, error }: WakeWordStatusProps) {
   const getStatusInfo = () => {
     if (error) {
       return {
@@ -477,6 +492,13 @@ function WakeWordStatus({ isListening, isCapturing, isInitializing, error }: Wak
         color: 'bg-green-500 animate-pulse',
         text: 'Speak now...',
         title: 'Capturing voice command',
+      };
+    }
+    if (isInConversation) {
+      return {
+        color: 'bg-purple-500 animate-pulse',
+        text: 'In conversation',
+        title: 'Conversation mode - waiting for response',
       };
     }
     if (isInitializing) {

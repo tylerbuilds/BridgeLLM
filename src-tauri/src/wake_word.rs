@@ -6,6 +6,14 @@ use std::sync::{
 use std::thread;
 use tauri::{AppHandle, Emitter};
 use vosk::{Model, Recognizer};
+use once_cell::sync::Lazy;
+
+/// Global conversation state that can be accessed from Tauri commands
+pub static CONVERSATION_STATE: Lazy<Arc<AtomicU8>> = Lazy::new(|| Arc::new(AtomicU8::new(STATE_WAITING)));
+/// Global flag to signal "start listening" from frontend
+pub static START_LISTENING_SIGNAL: Lazy<Arc<AtomicBool>> = Lazy::new(|| Arc::new(AtomicBool::new(false)));
+/// Track last interaction time for conversation timeout
+pub static LAST_INTERACTION: Lazy<Arc<Mutex<std::time::Instant>>> = Lazy::new(|| Arc::new(Mutex::new(std::time::Instant::now())));
 
 /// Event emitted when wake word is detected
 #[derive(Clone, serde::Serialize)]
@@ -21,6 +29,13 @@ pub struct TranscriptionCompleteEvent {
     pub timestamp: u64,
 }
 
+/// Event emitted when conversation mode changes
+#[derive(Clone, serde::Serialize)]
+pub struct ConversationModeEvent {
+    pub active: bool,
+    pub timestamp: u64,
+}
+
 const SAMPLE_RATE: u32 = 16000;
 const WAKE_WORDS: &[&str] = &["computer", "hey computer", "ok computer"];
 
@@ -28,14 +43,18 @@ const WAKE_WORDS: &[&str] = &["computer", "hey computer", "ok computer"];
 /// 0 = Waiting for wake word
 /// 1 = Capturing voice command (after wake word)
 /// 2 = Processing/finalizing
+/// 3 = In conversation mode (waiting for Zeus to finish speaking)
 const STATE_WAITING: u8 = 0;
 const STATE_CAPTURING: u8 = 1;
 const STATE_PROCESSING: u8 = 2;
+const STATE_CONVERSATION: u8 = 3;
 
 /// Timeout for voice capture (5 seconds of speech max)
 const CAPTURE_TIMEOUT_MS: u64 = 5000;
 /// Silence timeout - stop capturing after this much silence (1.5 seconds)
 const SILENCE_TIMEOUT_MS: u64 = 1500;
+/// Conversation mode timeout - exit after 30 seconds of no interaction
+const CONVERSATION_TIMEOUT_MS: u64 = 30000;
 
 /// Start wake word detection in a background thread
 pub fn start_wake_word_detection(
@@ -265,15 +284,62 @@ fn run_detection_loop(
                                 .as_millis() as u64,
                         };
                         let _ = app_clone.emit("transcription-complete", event);
+
+                        // Enter conversation mode (don't require wake word for follow-up)
+                        captured_text_clone.lock().unwrap().clear();
+                        state_clone.store(STATE_CONVERSATION, Ordering::Relaxed);
+                        CONVERSATION_STATE.store(STATE_CONVERSATION, Ordering::Relaxed);
+                        *LAST_INTERACTION.lock().unwrap() = std::time::Instant::now();
+
+                        let mode_event = ConversationModeEvent {
+                            active: true,
+                            timestamp: std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .unwrap()
+                                .as_millis() as u64,
+                        };
+                        let _ = app_clone.emit("conversation-mode-changed", mode_event);
+                        println!("[WakeWord] Entered conversation mode - waiting for Zeus to respond...");
                     } else {
                         println!("[WakeWord] No speech captured");
                         let _ = app_clone.emit("voice-capture-cancelled", ());
+                        // Still enter conversation mode even if no speech (user might try again)
+                        captured_text_clone.lock().unwrap().clear();
+                        state_clone.store(STATE_CONVERSATION, Ordering::Relaxed);
+                        CONVERSATION_STATE.store(STATE_CONVERSATION, Ordering::Relaxed);
+                        *LAST_INTERACTION.lock().unwrap() = std::time::Instant::now();
+                    }
+                }
+
+                // Handle conversation mode - check for "continue listening" signal or timeout
+                if state_clone.load(Ordering::Relaxed) == STATE_CONVERSATION {
+                    // Check if frontend signaled to start listening again
+                    if START_LISTENING_SIGNAL.swap(false, Ordering::Relaxed) {
+                        println!("[WakeWord] Continuing conversation - listening for next input...");
+                        state_clone.store(STATE_CAPTURING, Ordering::Relaxed);
+                        *capture_start_clone.lock().unwrap() = std::time::Instant::now();
+                        *last_speech_clone.lock().unwrap() = std::time::Instant::now();
+                        *LAST_INTERACTION.lock().unwrap() = std::time::Instant::now();
+                        let _ = app_clone.emit("voice-capture-started", ());
                     }
 
-                    // Reset to waiting state
-                    captured_text_clone.lock().unwrap().clear();
-                    state_clone.store(STATE_WAITING, Ordering::Relaxed);
-                    println!("[WakeWord] Back to waiting for wake word...");
+                    // Check for conversation timeout
+                    let last_interaction = LAST_INTERACTION.lock().unwrap().elapsed();
+                    if last_interaction.as_millis() as u64 > CONVERSATION_TIMEOUT_MS {
+                        println!("[WakeWord] Conversation timeout - exiting conversation mode");
+                        state_clone.store(STATE_WAITING, Ordering::Relaxed);
+                        CONVERSATION_STATE.store(STATE_WAITING, Ordering::Relaxed);
+
+                        let mode_event = ConversationModeEvent {
+                            active: false,
+                            timestamp: std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .unwrap()
+                                .as_millis() as u64,
+                        };
+                        let _ = app_clone.emit("conversation-mode-changed", mode_event);
+                        println!("[WakeWord] Back to waiting for wake word...");
+                    }
                 }
             },
             move |err| {
@@ -341,4 +407,23 @@ fn strip_wake_word(text: &str) -> String {
 /// Stop wake word detection
 pub fn stop_wake_word_detection(running: Arc<AtomicBool>) {
     running.store(false, Ordering::Relaxed);
+}
+
+/// Signal to continue listening in conversation mode (called when Zeus finishes speaking)
+pub fn continue_conversation() {
+    println!("[WakeWord] Continue conversation signal received");
+    START_LISTENING_SIGNAL.store(true, Ordering::Relaxed);
+    *LAST_INTERACTION.lock().unwrap() = std::time::Instant::now();
+}
+
+/// Manually exit conversation mode
+pub fn exit_conversation() {
+    println!("[WakeWord] Exiting conversation mode manually");
+    CONVERSATION_STATE.store(STATE_WAITING, Ordering::Relaxed);
+    START_LISTENING_SIGNAL.store(false, Ordering::Relaxed);
+}
+
+/// Check if currently in conversation mode
+pub fn is_in_conversation() -> bool {
+    CONVERSATION_STATE.load(Ordering::Relaxed) == STATE_CONVERSATION
 }

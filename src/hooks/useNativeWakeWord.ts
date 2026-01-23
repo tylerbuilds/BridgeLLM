@@ -21,6 +21,11 @@ interface TranscriptionCompletePayload {
   timestamp: number;
 }
 
+interface ConversationModePayload {
+  active: boolean;
+  timestamp: number;
+}
+
 export interface UseNativeWakeWordOptions {
   /** Callback when wake word is detected */
   onWakeWordDetected?: (keyword: string) => void;
@@ -30,6 +35,8 @@ export interface UseNativeWakeWordOptions {
   onVoiceCaptureStarted?: () => void;
   /** Callback when voice capture is cancelled (no speech detected) */
   onVoiceCaptureCancelled?: () => void;
+  /** Callback when conversation mode changes */
+  onConversationModeChange?: (active: boolean) => void;
   /** Callback when an error occurs */
   onError?: (error: string) => void;
   /** Path to Vosk model directory (defaults to bundled model) */
@@ -43,12 +50,18 @@ export interface UseNativeWakeWordResult {
   isCapturing: boolean;
   /** Whether the detector is currently initializing */
   isInitializing: boolean;
+  /** Whether in conversation mode (no wake word needed) */
+  isInConversation: boolean;
   /** Current error state, if any */
   error: string | null;
   /** Manually start wake word detection */
   start: () => Promise<void>;
   /** Manually stop wake word detection */
   stop: () => Promise<void>;
+  /** Continue conversation - start listening without wake word */
+  continueConversation: () => Promise<void>;
+  /** Exit conversation mode - require wake word again */
+  exitConversation: () => Promise<void>;
   /** Clear the current error */
   clearError: () => void;
 }
@@ -80,6 +93,7 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
     onTranscriptionComplete,
     onVoiceCaptureStarted,
     onVoiceCaptureCancelled,
+    onConversationModeChange,
     onError,
     modelPath: modelPathOverride,
   } = options;
@@ -99,6 +113,7 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
   const [isListening, setIsListening] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
+  const [isInConversation, setIsInConversation] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Refs for callbacks
@@ -106,6 +121,7 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
   const onTranscriptionCompleteRef = useRef(onTranscriptionComplete);
   const onVoiceCaptureStartedRef = useRef(onVoiceCaptureStarted);
   const onVoiceCaptureCancelledRef = useRef(onVoiceCaptureCancelled);
+  const onConversationModeChangeRef = useRef(onConversationModeChange);
   const onErrorRef = useRef(onError);
 
   // Keep callback refs updated
@@ -124,6 +140,10 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
   useEffect(() => {
     onVoiceCaptureCancelledRef.current = onVoiceCaptureCancelled;
   }, [onVoiceCaptureCancelled]);
+
+  useEffect(() => {
+    onConversationModeChangeRef.current = onConversationModeChange;
+  }, [onConversationModeChange]);
 
   useEffect(() => {
     onErrorRef.current = onError;
@@ -171,6 +191,31 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
   // Clear error
   const clearError = useCallback(() => {
     setError(null);
+  }, []);
+
+  // Continue conversation - signal to start listening without wake word
+  const continueConversation = useCallback(async () => {
+    if (!checkIsTauri()) return;
+
+    try {
+      console.log('[NativeWakeWord] Continuing conversation...');
+      await invoke('continue_conversation');
+    } catch (e) {
+      console.error('[NativeWakeWord] Failed to continue conversation:', e);
+    }
+  }, []);
+
+  // Exit conversation mode - require wake word again
+  const exitConversation = useCallback(async () => {
+    if (!checkIsTauri()) return;
+
+    try {
+      console.log('[NativeWakeWord] Exiting conversation mode...');
+      await invoke('exit_conversation');
+      setIsInConversation(false);
+    } catch (e) {
+      console.error('[NativeWakeWord] Failed to exit conversation:', e);
+    }
   }, []);
 
   // Set up event listeners
@@ -230,8 +275,17 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
         console.log('[NativeWakeWord] Detection stopped');
         setIsListening(false);
         setIsCapturing(false);
+        setIsInConversation(false);
       });
       unlisteners.push(unlistenStopped);
+
+      // Listen for conversation mode changes
+      const unlistenConversation = await listen<ConversationModePayload>('conversation-mode-changed', (event) => {
+        console.log('[NativeWakeWord] Conversation mode changed:', event.payload);
+        setIsInConversation(event.payload.active);
+        onConversationModeChangeRef.current?.(event.payload.active);
+      });
+      unlisteners.push(unlistenConversation);
     };
 
     setupListeners();
@@ -268,9 +322,12 @@ export function useNativeWakeWord(options: UseNativeWakeWordOptions = {}): UseNa
     isListening,
     isCapturing,
     isInitializing,
+    isInConversation,
     error,
     start,
     stop,
+    continueConversation,
+    exitConversation,
     clearError,
   };
 }
