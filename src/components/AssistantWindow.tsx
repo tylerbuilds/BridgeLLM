@@ -135,7 +135,6 @@ export function AssistantWindow() {
   const isWakeWordListening = isTauri ? nativeWakeWord.isListening : browserWakeWord.isListening;
   const isWakeWordCapturing = isTauri ? nativeWakeWord.isCapturing : false;
   const isWakeWordInitializing = isTauri ? nativeWakeWord.isInitializing : browserWakeWord.isInitializing;
-  const wakeWordError = isTauri ? (nativeWakeWord.error ? { code: 'native_error' as const, message: nativeWakeWord.error } : null) : browserWakeWord.error;
   const isWakeWordSupported = isTauri ? true : browserWakeWord.isSupported;
 
   // Initialize connector when active connector changes
@@ -151,13 +150,19 @@ export function AssistantWindow() {
     }
   }, [activeConfig]);
 
+  // Auto-reconnect ref to track retry state
+  const reconnectAttemptRef = useRef(0);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const maxReconnectAttempts = 5;
+  const reconnectDelayMs = 5000; // 5 seconds between retries
+
   useEffect(() => {
     if (!activeConfig) {
       setConnected(false);
       return;
     }
 
-    const initConnector = async () => {
+    const initConnector = async (isRetry = false) => {
       try {
         // Cleanup previous connector
         if (connectorRef.current) {
@@ -170,8 +175,24 @@ export function AssistantWindow() {
         const isAuthMissing = activeConfig.auth?.type === 'bearer' && !activeConfig.auth.token;
 
         connector.setEventHandlers({
-          onConnect: () => setConnected(true),
-          onDisconnect: () => setConnected(false),
+          onConnect: () => {
+            setConnected(true);
+            reconnectAttemptRef.current = 0; // Reset on successful connection
+            console.log('Connected to', activeConfig.name);
+          },
+          onDisconnect: () => {
+            setConnected(false);
+            console.log('Disconnected from', activeConfig.name);
+            // Try to reconnect if not auth issue
+            if (!isAuthMissing && reconnectAttemptRef.current < maxReconnectAttempts) {
+              console.log(`Will attempt reconnect in ${reconnectDelayMs / 1000}s...`);
+              reconnectTimeoutRef.current = setTimeout(() => {
+                reconnectAttemptRef.current++;
+                console.log(`Reconnect attempt ${reconnectAttemptRef.current}/${maxReconnectAttempts}`);
+                initConnector(true);
+              }, reconnectDelayMs);
+            }
+          },
           onError: (error) => {
             console.error('Connector error:', error);
             // If auth is missing, don't show error state - just rely on auth warning banner
@@ -180,9 +201,11 @@ export function AssistantWindow() {
               return;
             }
             // Don't set permanent error state for transient errors
-            setStatus('error');
-            // Reset to idle after a moment so user can retry
-            setTimeout(() => setStatus('idle'), 3000);
+            if (!isRetry) {
+              setStatus('error');
+              // Reset to idle after a moment so user can retry
+              setTimeout(() => setStatus('idle'), 3000);
+            }
           },
         });
 
@@ -211,15 +234,33 @@ export function AssistantWindow() {
         connectorRef.current = connector;
       } catch (error) {
         console.error('Failed to connect:', error);
-        setStatus('error');
-        // Reset to idle after showing error
-        setTimeout(() => setStatus('idle'), 3000);
+
+        // Check if auth token is missing
+        const isAuthMissing = activeConfig.auth?.type === 'bearer' && !activeConfig.auth.token;
+
+        // Auto-retry on failure (unless auth is missing)
+        if (!isAuthMissing && reconnectAttemptRef.current < maxReconnectAttempts) {
+          console.log(`Connection failed, will retry in ${reconnectDelayMs / 1000}s...`);
+          reconnectTimeoutRef.current = setTimeout(() => {
+            reconnectAttemptRef.current++;
+            console.log(`Reconnect attempt ${reconnectAttemptRef.current}/${maxReconnectAttempts}`);
+            initConnector(true);
+          }, reconnectDelayMs);
+        } else if (!isRetry) {
+          setStatus('error');
+          // Reset to idle after showing error
+          setTimeout(() => setStatus('idle'), 3000);
+        }
       }
     };
 
     initConnector();
 
     return () => {
+      // Cleanup reconnect timeout on unmount
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+      }
       connectorRef.current?.disconnect();
     };
   }, [activeConfig?.id]); // eslint-disable-line react-hooks/exhaustive-deps
