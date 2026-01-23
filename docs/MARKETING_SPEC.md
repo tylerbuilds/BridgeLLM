@@ -1,58 +1,38 @@
-# Marketing Specification
+# BridgeLLM - Marketing Specification
+
+**Website:** https://bridgellm.tylerbuilds.com
+**GitHub:** https://github.com/tylerbuilds/plug-in-assistant
+
+---
 
 ## Product Overview
 
-A desktop AI assistant that lets you talk to any AI backend through a beautifully retro interface. Six era-authentic themes transport you from 1970s mainframes to 2020s glassmorphism—each with synthesized sound effects that match the era. Voice-activated, keyboard-driven, or click—your choice.
+**BridgeLLM** is a desktop AI assistant that bridges you to any AI backend through a beautifully retro interface. Six era-authentic themes transport you from 1970s mainframes to 2020s glassmorphism—each with synthesized sound effects that match the era. Voice-activated, keyboard-driven, or click—your choice.
 
 ---
 
-## Name Suggestions
+## Brand Identity
 
-### Top Picks
+### Name: **BridgeLLM**
 
-| Name | Vibe | Domain Ideas |
-|------|------|--------------|
-| **AIDEN** | AI + DEN (cozy), gender-neutral, friendly | aiden.ai, getaiden.app |
-| **VOXEL** | Voice + Pixel, retro-modern fusion | voxel.chat, voxelai.com |
-| **COSMO** | Retro-futuristic, space age, timeless | cosmochat.ai, getcosmo.app |
-| **EPOCH** | Time periods (themes), significant moment | epoch.chat, epochai.com |
-| **RETRAUX** | Retro + Faux (stylized authenticity) | retraux.ai, retraux.app |
-| **SYNTHIA** | Synthesis + AI, feminine, memorable | synthia.chat, getsynthia.ai |
-| **AXIOM** | Fundamental truth, WALL-E vibes | axiom.chat, axiomassist.com |
+*"Bridge to any LLM"*
 
-### Alternative Options
-
-- **DESKMATE** — Desktop companion, friendly
-- **CHROMA** — Color themes, visual identity
-- **MAINFRAME** — Retro computing heritage
-- **PHOSPHOR** — CRT glow, nostalgic
-- **TERMINAL** — Command-line heritage
-- **HERALD** — Messenger, announcer
-
-### Recommended: **EPOCH**
-
-*"Your AI, across every era"*
-
-Why it works:
-- Directly references the 6 time-period themes
-- Feels significant and weighty
-- Short, memorable, easy to spell
-- Works as both noun and verb ("epoch your workflow")
-- Available domain potential
-
----
-
-## Taglines
+### Taglines
 
 **Primary:**
-> "Your AI. Every Era."
+> "Bridge to any AI. Any era."
 
 **Alternatives:**
-- "The AI assistant that remembers the future"
-- "Six decades of interface. One intelligent assistant."
-- "Retro soul. Modern mind."
-- "Talk to the future through the past"
-- "Your voice. Any backend. Every aesthetic."
+- "Your bridge to every LLM"
+- "One interface. Every AI. Six decades of style."
+- "Connect any model. Choose your era."
+- "The universal LLM frontend"
+- "Retro soul. Any backend."
+
+### Logo Concepts
+- Bridge icon with circuit/data flow
+- Retro terminal cursor forming a bridge
+- Stylized "B" with connection nodes
 
 ---
 
@@ -66,7 +46,7 @@ Before flat design homogenized everything, every era of computing had soul. The 
 
 We lost something when everything became a white rectangle.
 
-**[Product Name] brings it back.**
+**BridgeLLM brings it back.**
 
 ### The Story
 
@@ -129,7 +109,7 @@ Just say the wake word. Like Star Trek. Like Jarvis. Like you always imagined.
 
 **Your AI. Your rules.**
 
-Unlike locked-in assistants, [Product Name] connects to any backend:
+Unlike locked-in assistants, BridgeLLM connects to any backend:
 
 - **ChatGPT** via API
 - **Claude** via API or MCP
@@ -199,7 +179,7 @@ Built with Tauri (not Electron):
 
 ### Quick Start
 
-1. **Download** for your platform (Windows/macOS/Linux)
+1. **Download** from [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
 2. **Install** — Double-click the installer
 3. **Launch** — App appears in system tray
 4. **Configure** — Click the gear icon, add your AI backend
@@ -263,13 +243,13 @@ Built with Tauri (not Electron):
 - Appreciate open architecture
 - Want something beyond curl
 
-**Message**: "The universal AI frontend"
+**Message**: "The universal LLM frontend"
 
 ---
 
 ## Competitive Positioning
 
-| Feature | ChatGPT App | Siri | Alexa | **[Product]** |
+| Feature | ChatGPT App | Siri | Alexa | **BridgeLLM** |
 |---------|-------------|------|-------|---------------|
 | Multiple backends | ❌ | ❌ | ❌ | ✅ |
 | Custom themes | ❌ | ❌ | ❌ | ✅ 6 eras |
@@ -282,7 +262,7 @@ Built with Tauri (not Electron):
 
 **Unique Value Proposition:**
 
-> "The only AI assistant that looks, sounds, and feels like computing's greatest eras—while connecting to any AI backend you choose."
+> "The only AI assistant that looks, sounds, and feels like computing's greatest eras—while bridging you to any LLM you choose."
 
 ---
 
@@ -301,10 +281,10 @@ Built with Tauri (not Electron):
 **Video Ideas:**
 - "6 Eras of Computing in 60 Seconds" (theme showcase)
 - "How to Connect ChatGPT to a 1970s Terminal" (tutorial + aesthetic)
-- "Building an AI Assistant That Sounds Like Your Childhood" (dev story)
+- "Building BridgeLLM: An AI Assistant That Sounds Like Your Childhood" (dev story)
 
 **Blog Posts:**
-- "Why Every AI Assistant Looks the Same (And How We Fixed It)"
+- "Why Every AI Assistant Looks the Same (And How BridgeLLM Fixed It)"
 - "The Sound Design of Nostalgia: 36 Synthesized Effects"
 - "From Mainframe to Glassmorphism: A Visual History of Computing"
 
@@ -313,9 +293,10 @@ Built with Tauri (not Electron):
 - [ ] Hero screenshot for each theme (6 total)
 - [ ] Animated GIF of theme switching
 - [ ] Sound waveform visualizations per era
-- [ ] Before/after comparison (generic AI vs themed)
+- [ ] Before/after comparison (generic AI vs BridgeLLM)
 - [ ] System tray interaction demo
 - [ ] Voice activation demo video
+- [ ] BridgeLLM logo (bridge + LLM concept)
 
 ---
 
@@ -349,26 +330,15 @@ Built with Tauri (not Electron):
 
 ---
 
-## Pricing Strategy (Suggestions)
+## Pricing Strategy
 
-### Option A: Free & Open Source
+### Recommended: Free & Open Source
+
 - Full features, MIT license
 - Monetize via donations/sponsors
 - Build community and ecosystem
 
-### Option B: Freemium
-- Free: 2 themes, basic features
-- Pro ($9.99 one-time): All 6 themes, all sounds, priority support
-
-### Option C: Free with Premium Add-ons
-- Core app free forever
-- Theme packs: $2.99 each
-- Sound packs: $1.99 each
-- "Complete Collection": $14.99
-
-**Recommended: Option A** (for launch)
-
-Build audience first. Monetize later through:
+**Future monetization options:**
 - Custom theme commissions
 - Enterprise support
 - Backend hosting partnerships
@@ -378,8 +348,8 @@ Build audience first. Monetize later through:
 ## Launch Checklist
 
 ### Pre-Launch
-- [ ] Finalize product name
-- [ ] Secure domain and social handles
+- [x] Finalize product name: **BridgeLLM**
+- [x] Website: bridgellm.tylerbuilds.com
 - [ ] Create landing page with email capture
 - [ ] Record demo videos for each theme
 - [ ] Write Product Hunt description
@@ -388,7 +358,7 @@ Build audience first. Monetize later through:
 
 ### Launch Day
 - [ ] Product Hunt submission (Tuesday 12:01 AM PT)
-- [ ] Hacker News "Show HN" post
+- [ ] Hacker News "Show HN: BridgeLLM – Connect any LLM with retro-themed UI"
 - [ ] Reddit posts to relevant subreddits
 - [ ] Twitter thread with GIFs
 - [ ] Email announcement to waitlist
@@ -398,6 +368,42 @@ Build audience first. Monetize later through:
 - [ ] Track downloads and engagement
 - [ ] Collect testimonials
 - [ ] Plan v1.1 based on feedback
+
+---
+
+## Sample Copy
+
+### Product Hunt Tagline
+> "Bridge to any AI with 6 decades of retro style"
+
+### Product Hunt Description
+```
+BridgeLLM is a desktop AI assistant that connects to ANY backend—ChatGPT, Claude, Ollama, or your own server—through a beautifully nostalgic interface.
+
+🎨 6 authentic themes from 1970s mainframes to 2020s glassmorphism
+🔊 36 synthesized sound effects matching each era
+🎙️ Offline voice recognition (no cloud required)
+🔌 WebSocket, REST API, and MCP protocol support
+⚡ Lightweight (~40MB) built with Tauri
+
+Pick your era. Bridge to any LLM.
+```
+
+### Hacker News Title
+> Show HN: BridgeLLM – Universal LLM frontend with retro themes and synthesized audio
+
+### Twitter/X Thread Opener
+```
+I built an AI assistant that looks like it's from 1985.
+
+But it connects to ChatGPT, Claude, Ollama, or any LLM you want.
+
+6 themes. 36 synthesized sounds. Offline voice recognition.
+
+Meet BridgeLLM 🌉
+
+[GIF of theme switching]
+```
 
 ---
 
@@ -439,5 +445,14 @@ For web developers recreating the aesthetic:
 
 ---
 
-*Document Version: 1.0*
+## Links
+
+- **Website:** https://bridgellm.tylerbuilds.com
+- **GitHub:** https://github.com/tylerbuilds/plug-in-assistant
+- **Downloads:** https://bridgellm.tylerbuilds.com/downloads
+
+---
+
+*Document Version: 2.0*
+*Product Name: BridgeLLM*
 *Last Updated: January 2026*
