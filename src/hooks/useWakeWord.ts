@@ -191,6 +191,13 @@ export function useWakeWord(options: UseWakeWordOptions = {}): UseWakeWordResult
       return;
     }
 
+    // Don't try to start if access key is missing
+    const accessKey = getAccessKey(accessKeyOverride);
+    if (!accessKey) {
+      // No access key configured - don't attempt to start
+      return;
+    }
+
     const keyword = mapWakeWordToKeyword(wakeWord);
 
     if (wakeWordEnabled && !detector.getIsRunning()) {

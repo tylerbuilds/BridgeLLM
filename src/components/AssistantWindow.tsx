@@ -28,7 +28,10 @@ export function AssistantWindow() {
   const connectorRef = useRef<AssistantConnector | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Wake word detection
+  // Wake word detection - only initialize if enabled AND access key is present
+  const hasWakeWordKey = !!import.meta.env.VITE_PICOVOICE_ACCESS_KEY;
+  const shouldEnableWakeWord = settings.wakeWordEnabled && hasWakeWordKey;
+
   const handleWakeWordDetected = useCallback((keyword: string) => {
     console.log('Wake word detected:', keyword);
     // Only activate if we're in idle state and not already thinking
@@ -45,10 +48,10 @@ export function AssistantWindow() {
     error: wakeWordError,
     isSupported: isWakeWordSupported,
   } = useWakeWord({
-    onWakeWordDetected: handleWakeWordDetected,
-    onError: (error) => {
+    onWakeWordDetected: shouldEnableWakeWord ? handleWakeWordDetected : undefined,
+    onError: shouldEnableWakeWord ? (error) => {
       console.error('Wake word error:', error);
-    },
+    } : undefined,
   });
 
   // Initialize connector when active connector changes
@@ -79,19 +82,23 @@ export function AssistantWindow() {
 
         const connector = await createConnector(activeConfig);
 
+        // Check if auth token is missing (for closure capture)
+        const isAuthMissing = activeConfig.auth?.type === 'bearer' && !activeConfig.auth.token;
+
         connector.setEventHandlers({
           onConnect: () => setConnected(true),
           onDisconnect: () => setConnected(false),
           onError: (error) => {
             console.error('Connector error:', error);
-            // Don't set permanent error state for transient errors
-            // Just log and let user retry
-            if (status !== 'thinking') {
-              // Only show error if we're not in the middle of processing
-              setStatus('error');
-              // Reset to idle after a moment so user can retry
-              setTimeout(() => setStatus('idle'), 3000);
+            // If auth is missing, don't show error state - just rely on auth warning banner
+            if (isAuthMissing) {
+              console.log('Ignoring error since auth token is missing - user needs to re-enter credentials');
+              return;
             }
+            // Don't set permanent error state for transient errors
+            setStatus('error');
+            // Reset to idle after a moment so user can retry
+            setTimeout(() => setStatus('idle'), 3000);
           },
         });
 
@@ -183,8 +190,8 @@ export function AssistantWindow() {
               <span className="text-xs text-amber-400">Auth needed</span>
             </div>
           )}
-          {/* Wake Word Status Indicator */}
-          {settings.wakeWordEnabled && isWakeWordSupported && (
+          {/* Wake Word Status Indicator - only show if we have the access key */}
+          {settings.wakeWordEnabled && isWakeWordSupported && hasWakeWordKey && (
             <WakeWordStatus
               isListening={isWakeWordListening}
               isInitializing={isWakeWordInitializing}
@@ -211,6 +218,15 @@ export function AssistantWindow() {
             exit={{ opacity: 0 }}
             className="flex-1 flex flex-col overflow-hidden"
           >
+            {/* Auth warning banner */}
+            {authWarning && (
+              <div className="mx-4 mt-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                <p className="text-sm text-amber-400">
+                  <strong>API key required:</strong> Click the ⚙ settings icon, edit your connector, and re-enter your API key.
+                </p>
+              </div>
+            )}
+
             {/* Messages */}
             <div className="flex-1 overflow-hidden">
               <MessageList
