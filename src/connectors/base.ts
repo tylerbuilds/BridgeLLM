@@ -19,6 +19,9 @@ export interface AssistantConnector {
   // For streaming responses
   onChunk(callback: (chunk: string, done: boolean) => void): void;
 
+  // For audio responses (Kokoro TTS)
+  onAudio?(callback: (audioData: string, done: boolean) => void): void;
+
   // Event handlers
   setEventHandlers(events: ConnectorEvents): void;
 }

@@ -112,6 +112,15 @@ Best for real-time streaming responses.
    {"type": "chunk", "content": "Hello ", "done": false}
    {"type": "chunk", "content": "there!", "done": true}
    ```
+6. **(Optional) Send Kokoro TTS audio** for high-quality voice:
+   ```json
+   {"type": "audio", "audio": "base64-encoded-wav-data", "done": false}
+   {"type": "audio", "audio": "base64-encoded-wav-data", "done": true}
+   ```
+   Or include audio with text:
+   ```json
+   {"type": "chunk", "content": "Hello!", "audio": "base64...", "done": true}
+   ```
 
 ### REST API
 
@@ -285,6 +294,69 @@ async def chat(websocket: WebSocket):
                     })
 
             await websocket.send_json({"type": "chunk", "content": "", "done": True})
+```
+
+### With Kokoro TTS (High-Quality Voice)
+
+```python
+from fastapi import FastAPI, WebSocket
+import subprocess
+import base64
+import os
+
+app = FastAPI()
+TOKEN = os.environ["ASSISTANT_TOKEN"]
+
+async def generate_kokoro_audio(text: str) -> str:
+    """Generate audio using Kokoro TTS and return base64."""
+    # Adjust path to your Kokoro installation
+    result = subprocess.run(
+        ["kokoro", "--text", text, "--output", "/tmp/tts.wav"],
+        capture_output=True
+    )
+    if result.returncode == 0:
+        with open("/tmp/tts.wav", "rb") as f:
+            return base64.b64encode(f.read()).decode()
+    return ""
+
+@app.websocket("/chat")
+async def chat(websocket: WebSocket):
+    await websocket.accept()
+    authenticated = False
+
+    while True:
+        data = await websocket.receive_json()
+
+        if data.get("type") == "auth":
+            authenticated = data.get("token") == TOKEN
+            await websocket.send_json({"type": "status", "authenticated": authenticated})
+            continue
+
+        if not authenticated:
+            continue
+
+        if data.get("type") == "message":
+            # Your AI processing
+            response = await your_ai_function(data["content"])
+
+            # Send text chunk
+            await websocket.send_json({
+                "type": "chunk",
+                "content": response,
+                "done": False
+            })
+
+            # Generate and send Kokoro audio
+            audio_b64 = await generate_kokoro_audio(response)
+            if audio_b64:
+                await websocket.send_json({
+                    "type": "audio",
+                    "audio": audio_b64,
+                    "done": True
+                })
+            else:
+                # No audio, just finish text
+                await websocket.send_json({"type": "chunk", "content": "", "done": True})
 ```
 
 ---

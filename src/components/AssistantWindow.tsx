@@ -44,6 +44,71 @@ function useToast() {
   return { toasts, addToast };
 }
 
+// Audio player for Kokoro TTS
+function useAudioPlayer() {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioQueueRef = useRef<string[]>([]);
+  const isPlayingRef = useRef(false);
+
+  const playNext = useCallback(() => {
+    if (audioQueueRef.current.length === 0) {
+      isPlayingRef.current = false;
+      return;
+    }
+
+    isPlayingRef.current = true;
+    const audioData = audioQueueRef.current.shift()!;
+
+    try {
+      // Handle both base64 data and URLs
+      const src = audioData.startsWith('data:') || audioData.startsWith('http')
+        ? audioData
+        : `data:audio/wav;base64,${audioData}`;
+
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+        audioRef.current.onended = playNext;
+        audioRef.current.onerror = () => {
+          console.error('Audio playback error');
+          playNext();
+        };
+      }
+
+      audioRef.current.src = src;
+      audioRef.current.play().catch(() => playNext());
+    } catch {
+      playNext();
+    }
+  }, []);
+
+  const playAudio = useCallback((audioData: string) => {
+    audioQueueRef.current.push(audioData);
+    if (!isPlayingRef.current) {
+      playNext();
+    }
+  }, [playNext]);
+
+  const stop = useCallback(() => {
+    audioQueueRef.current = [];
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    isPlayingRef.current = false;
+  }, []);
+
+  const isPlaying = useCallback(() => isPlayingRef.current, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+    };
+  }, []);
+
+  return { playAudio, stop, isPlaying };
+}
+
 // Sound effects hook
 function useSoundEffects(enabled: boolean) {
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -116,6 +181,8 @@ export function AssistantWindow() {
   const [isTauri, setIsTauri] = useState(false);
   const { toasts, addToast } = useToast();
   const sounds = useSoundEffects(settings.soundEnabled ?? true);
+  const audioPlayer = useAudioPlayer();
+  const receivedAudioRef = useRef(false); // Track if backend sent audio (Kokoro)
 
   useEffect(() => {
     setIsTauri(checkIsTauri());
@@ -262,23 +329,52 @@ export function AssistantWindow() {
           onError: (err) => { console.error(err); if(!isRetry) setStatus('error'); },
         });
 
+        // Register audio callback for Kokoro TTS (if connector supports it)
+        if (connector.onAudio) {
+          connector.onAudio((audioData, done) => {
+            if (settings.voiceOutputEnabled && audioData) {
+              receivedAudioRef.current = true;
+              setStatus('speaking');
+              audioPlayer.playAudio(audioData);
+
+              if (done) {
+                // Wait for audio to finish before continuing conversation
+                const checkAudioDone = () => {
+                  if (!audioPlayer.isPlaying()) {
+                    setStatus('idle');
+                    nativeWakeWord.continueConversation?.();
+                  } else {
+                    setTimeout(checkAudioDone, 100);
+                  }
+                };
+                setTimeout(checkAudioDone, 100);
+              }
+            }
+          });
+        }
+
         connector.onChunk((chunk, done) => {
           if (done) {
             const finalContent = streamingContentRef.current + (chunk || '');
             if (finalContent) {
               sounds.playReceive();
               addMessage({ role: 'assistant', content: finalContent });
-              if (settings.voiceOutputEnabled && window.speechSynthesis) {
+
+              // Use Web Speech API only if backend didn't send Kokoro audio
+              if (settings.voiceOutputEnabled && !receivedAudioRef.current && window.speechSynthesis) {
                 speakRef.current?.(finalContent);
-              } else {
+              } else if (!receivedAudioRef.current) {
+                // No voice output, just go idle
                 setStatus('idle');
                 nativeWakeWord.continueConversation?.();
               }
+              // If receivedAudioRef is true, audio callback handles status
             } else {
               setStatus('idle');
             }
             streamingContentRef.current = '';
             setStreamingContent('');
+            receivedAudioRef.current = false; // Reset for next message
           } else {
             streamingContentRef.current += chunk;
             setStreamingContent(streamingContentRef.current);

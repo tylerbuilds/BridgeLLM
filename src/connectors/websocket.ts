@@ -8,9 +8,15 @@ export class WebSocketConnector extends BaseConnector {
   private maxReconnectAttempts = 5;
   private reconnectDelay = 1000;
   private shouldReconnect = true;
+  private _audioCallback: ((audioData: string, done: boolean) => void) | null = null;
 
   constructor(config: ConnectorConfig) {
     super(config);
+  }
+
+  // Register callback for audio data (Kokoro TTS)
+  onAudio(callback: (audioData: string, done: boolean) => void): void {
+    this._audioCallback = callback;
   }
 
   async connect(): Promise<void> {
@@ -79,6 +85,26 @@ export class WebSocketConnector extends BaseConnector {
               return;
             }
 
+            // Handle audio data (Kokoro TTS from Zeus)
+            if (data.type === 'audio' || data.audio) {
+              const audioData = data.audio || data.data || data.content;
+              const done = data.done === true || data.finished === true;
+
+              if (this._audioCallback && audioData) {
+                this._audioCallback(audioData, done);
+              }
+
+              // If audio message also has text content, emit it
+              if (data.text || data.content) {
+                const content = data.text || data.content;
+                if (this._chunkCallback) {
+                  this._chunkCallback(content, done);
+                }
+                this.emit('onMessage', content, done);
+              }
+              return;
+            }
+
             // Handle streaming content
             if (data.type === 'chunk' || data.type === 'message') {
               const content = data.content || data.text || data.message || '';
@@ -89,6 +115,11 @@ export class WebSocketConnector extends BaseConnector {
               }
 
               this.emit('onMessage', content, done);
+
+              // If chunk includes audio URL, fetch and play it
+              if (data.audio_url && this._audioCallback) {
+                this._audioCallback(data.audio_url, done);
+              }
             } else if (data.type === 'end' || data.type === 'done') {
               // Explicit end message
               if (this._chunkCallback) {
