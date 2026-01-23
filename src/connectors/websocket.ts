@@ -83,6 +83,8 @@ export class WebSocketConnector extends BaseConnector {
 
             if (data.type === 'auth_error') {
               console.error('WebSocket: Authentication failed:', data.message);
+              // Stop auto-reconnect on auth failure - user needs to fix credentials
+              this.shouldReconnect = false;
               this.emit('onError', new Error(data.message || 'Authentication failed'));
               return;
             }
