@@ -111,7 +111,7 @@ jobs:
       # Upload build artifacts for non-release builds
       - name: Upload artifacts (Linux)
         if: matrix.os == 'linux' && !startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: bridgellm-${{ matrix.artifact-name }}
           path: |
@@ -121,7 +121,7 @@ jobs:
 
       - name: Upload artifacts (macOS)
         if: matrix.os == 'macos' && !startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: bridgellm-${{ matrix.artifact-name }}
           path: |
@@ -131,7 +131,7 @@ jobs:
 
       - name: Upload artifacts (Windows)
         if: matrix.os == 'windows' && !startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: bridgellm-${{ matrix.artifact-name }}
           path: |
