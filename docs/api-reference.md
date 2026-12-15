@@ -2,7 +2,7 @@
 
 Complete technical reference for BridgeLLM connector interfaces, message formats, and data structures.
 
-**Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
+[Project status and source](../README.md)
 
 ## Table of Contents
 

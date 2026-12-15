@@ -1,3 +1,7 @@
+> **January 2026 · Source-only prototype**
+>
+> I wanted to see how a desktop AI assistant would feel with the look and sounds of earlier computers. This project explores six retro themes and a way to switch between AI providers. No installers have been published here.
+
 <p align="center">
   <img src="src-tauri/icons/128x128.png" alt="BridgeLLM Logo" width="128" height="128">
 </p>
@@ -9,16 +13,15 @@
 </p>
 
 <p align="center">
-  A desktop AI assistant that connects to <em>any</em> AI backend—ChatGPT, Claude, Ollama, or your own—through a beautifully nostalgic interface with 6 retro themes and 36 synthesized sound effects.
+  A desktop experiment with retro themes, synthesised sounds and configurable AI connections.
 </p>
 
 <p align="center">
-  <a href="https://bridgellm.tylerbuilds.com">Website</a> •
-  <a href="#-what-is-bridgellm">What is BridgeLLM?</a> •
-  <a href="#-download">Download</a> •
-  <a href="#-features">Features</a> •
-  <a href="#-themes">Themes</a> •
-  <a href="#-connect-your-ai">Connect Your AI</a>
+  <a href="#what-is-bridgellm">What is BridgeLLM?</a> •
+  <a href="#building-from-source">Build from source</a> •
+  <a href="#features">Features</a> •
+  <a href="#themes">Themes</a> •
+  <a href="#connect-your-ai">Connect Your AI</a>
 </p>
 
 <p align="center">
@@ -68,23 +71,11 @@ BridgeLLM isn't just functional—it's *fun*. Pick your favorite era of computin
 
 ---
 
-## Download
+## Availability
 
-Get the latest release for your platform:
+This repository contains the source for the January 2026 desktop prototype. There are no published installers or GitHub releases. The original feature descriptions below describe the design at the time. Compatibility with current providers and operating systems is unverified.
 
-| Platform | Download | Size |
-|----------|----------|------|
-| **Windows** | [.msi installer](https://github.com/tylerbuilds/BridgeLLM/releases) | ~45 MB |
-| **macOS** | [.dmg (Universal)](https://github.com/tylerbuilds/BridgeLLM/releases) | ~50 MB |
-| **Linux** | [.AppImage](https://github.com/tylerbuilds/BridgeLLM/releases) or [.deb](https://github.com/tylerbuilds/BridgeLLM/releases) | ~40 MB |
-
-### Quick Start
-
-1. **Download** the installer for your platform
-2. **Install** — Double-click and follow prompts
-3. **Launch** — BridgeLLM appears in your system tray
-4. **Configure** — Click the gear icon, add your AI backend (see [Connect Your AI](#-connect-your-ai))
-5. **Use it** — Type a message or say "Computer" to start talking
+See [Building from source](#building-from-source) if you want to explore the code.
 
 ---
 
@@ -303,14 +294,14 @@ See the [complete documentation](docs/create-connector.md) for REST API, MCP, an
 ## Building from Source
 
 ```bash
-# Prerequisites: Node.js 18+, Rust 1.70+
+# Original build workflow used Node.js 20, stable Rust and Tauri system dependencies.
 
 # Clone the repository
 git clone https://github.com/tylerbuilds/BridgeLLM.git
 cd BridgeLLM
 
 # Install dependencies
-npm install
+npm ci
 
 # Run in development mode
 npm run tauri dev
@@ -366,7 +357,7 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Make your changes
-4. Run tests: `npx tsc --noEmit && npm run lint`
+4. Run the frontend build with `npm run build`
 5. Commit and push
 6. Open a Pull Request
 
@@ -394,9 +385,7 @@ See [LICENSE](LICENSE) for the full text.
 
 ## Links
 
-- **Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
 - **GitHub:** [github.com/tylerbuilds/BridgeLLM](https://github.com/tylerbuilds/BridgeLLM)
-- **Releases:** [Download](https://github.com/tylerbuilds/BridgeLLM/releases)
 - **Author:** [tylerbuilds.com](https://tylerbuilds.com)
 
 ---
@@ -412,7 +401,7 @@ If BridgeLLM is useful to you:
 ---
 
 <p align="center">
-  <strong>Built with nostalgia by <a href="https://tylerbuilds.com">Tyler Casey</a></strong>
+  <strong>Built with nostalgia by <a href="https://tylerbuilds.com">tylerbuilds</a></strong>
 </p>
 
 <p align="center">

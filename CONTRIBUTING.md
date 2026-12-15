@@ -197,9 +197,7 @@ Automated tests are welcome contributions!
 
 ## Questions?
 
-- **Issues:** For bugs and feature requests
-- **Discussions:** For questions and ideas
-- **Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
+Check [existing issues](https://github.com/tylerbuilds/BridgeLLM/issues) for prior discussions. See [the project README](README.md) for the current release status.
 
 ## License
 

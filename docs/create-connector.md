@@ -2,7 +2,7 @@
 
 This guide shows you how to connect your custom AI assistant backend to BridgeLLM. We support three connector types: **WebSocket**, **REST**, and **MCP** (Model Context Protocol).
 
-**Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
+[Project status and source](../README.md)
 
 ## Connector Types Overview
 
@@ -824,10 +824,7 @@ After implementing your backend, configure the connector in Plug-In Assistant:
 
 - [API Reference](./api-reference.md) - Complete technical specification
 - [Examples](../examples/) - Sample implementations
-- [Deploy Guide](./deploy-backend.md) - Host your backend in production
 
 ## Need Help?
 
-- [GitHub Discussions](https://github.com/your-org/plug-in-assistant/discussions)
-- [Discord Community](https://discord.gg/your-invite)
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/plug-in-assistant)
+Check [existing issues](https://github.com/tylerbuilds/BridgeLLM/issues) for earlier reports.

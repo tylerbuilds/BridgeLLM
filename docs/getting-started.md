@@ -1,75 +1,10 @@
 # Getting Started with BridgeLLM
 
-BridgeLLM is a cross-platform desktop AI assistant that bridges you to any AI backend through a beautifully retro interface. This guide will help you install and start using the application.
+This guide describes the January 2026 desktop prototype. The repository has no published installers. Treat the original setup and provider examples as historical guidance.
 
-**Website:** [bridgellm.tylerbuilds.com](https://bridgellm.tylerbuilds.com)
+## Build from source
 
-## Installation
-
-### Linux (Ubuntu/Debian)
-
-**Option 1: Download .deb Package**
-```bash
-# Download the latest release
-wget https://github.com/tylerbuilds/BridgeLLM/releases/latest/download/plug-in-assistant_amd64.deb
-
-# Install
-sudo dpkg -i plug-in-assistant_amd64.deb
-
-# Fix dependencies if needed
-sudo apt-get install -f
-```
-
-**Option 2: Download AppImage**
-```bash
-# Download AppImage
-wget https://github.com/tylerbuilds/BridgeLLM/releases/latest/download/plug-in-assistant.AppImage
-
-# Make executable
-chmod +x plug-in-assistant.AppImage
-
-# Run
-./plug-in-assistant.AppImage
-```
-
-### macOS
-
-**Option 1: Download DMG**
-1. Download `plug-in-assistant.dmg` from the [releases page](https://github.com/tylerbuilds/BridgeLLM/releases)
-2. Open the DMG file
-3. Drag "Plug-In Assistant" to your Applications folder
-4. Launch from Applications
-
-**Option 2: Homebrew (Coming Soon)**
-```bash
-brew install --cask plug-in-assistant
-```
-
-### Windows
-
-**Download Installer**
-1. Download `plug-in-assistant-setup.exe` from the [releases page](https://github.com/tylerbuilds/BridgeLLM/releases)
-2. Run the installer
-3. Follow the installation wizard
-4. Launch from Start Menu or Desktop shortcut
-
-### Build from Source
-
-If you prefer to build from source:
-```bash
-# Clone repository
-git clone https://github.com/tylerbuilds/BridgeLLM.git
-cd plug-in-assistant
-
-# Install dependencies
-npm install
-
-# Development mode
-npm run tauri dev
-
-# Build for production
-npm run tauri build
-```
+Review the [build instructions](../README.md#building-from-source) and [development prerequisites](../CONTRIBUTING.md#development-setup) before installing dependencies. The steps below assume you already have a working development build.
 
 ## First Run
 
@@ -344,10 +279,8 @@ eventvwr.msc
 
 ## Getting Help
 
-- **Documentation**: [GitHub Docs](https://github.com/tylerbuilds/BridgeLLM/docs)
-- **Issues**: [Report a Bug](https://github.com/tylerbuilds/BridgeLLM/issues)
-- **Discussions**: [Community Forum](https://github.com/tylerbuilds/BridgeLLM/discussions)
-- **Discord**: [Join our server](https://discord.gg/your-invite)
+- [Project documentation](../README.md)
+- [GitHub issues](https://github.com/tylerbuilds/BridgeLLM/issues)
 
 ## Privacy & Data
 
