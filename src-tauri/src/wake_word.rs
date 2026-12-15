@@ -1,4 +1,5 @@
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use once_cell::sync::Lazy;
 use std::sync::{
     atomic::{AtomicBool, AtomicU8, Ordering},
     Arc, Mutex,
@@ -6,14 +7,16 @@ use std::sync::{
 use std::thread;
 use tauri::{AppHandle, Emitter};
 use vosk::{Model, Recognizer};
-use once_cell::sync::Lazy;
 
 /// Global conversation state that can be accessed from Tauri commands
-pub static CONVERSATION_STATE: Lazy<Arc<AtomicU8>> = Lazy::new(|| Arc::new(AtomicU8::new(STATE_WAITING)));
+pub static CONVERSATION_STATE: Lazy<Arc<AtomicU8>> =
+    Lazy::new(|| Arc::new(AtomicU8::new(STATE_WAITING)));
 /// Global flag to signal "start listening" from frontend
-pub static START_LISTENING_SIGNAL: Lazy<Arc<AtomicBool>> = Lazy::new(|| Arc::new(AtomicBool::new(false)));
+pub static START_LISTENING_SIGNAL: Lazy<Arc<AtomicBool>> =
+    Lazy::new(|| Arc::new(AtomicBool::new(false)));
 /// Track last interaction time for conversation timeout
-pub static LAST_INTERACTION: Lazy<Arc<Mutex<std::time::Instant>>> = Lazy::new(|| Arc::new(Mutex::new(std::time::Instant::now())));
+pub static LAST_INTERACTION: Lazy<Arc<Mutex<std::time::Instant>>> =
+    Lazy::new(|| Arc::new(Mutex::new(std::time::Instant::now())));
 
 /// Event emitted when wake word is detected
 #[derive(Clone, serde::Serialize)]
@@ -88,8 +91,8 @@ fn run_detection_loop(
     println!("[WakeWord] Model loaded, creating recognizer...");
 
     // Create recognizer
-    let mut recognizer = Recognizer::new(&model, SAMPLE_RATE as f32)
-        .ok_or("Failed to create Vosk recognizer")?;
+    let mut recognizer =
+        Recognizer::new(&model, SAMPLE_RATE as f32).ok_or("Failed to create Vosk recognizer")?;
 
     // Enable partial results for faster wake word detection
     recognizer.set_partial_words(true);
@@ -396,7 +399,9 @@ fn strip_wake_word(text: &str) -> String {
         }
         // Also check for wake word anywhere and remove it
         if let Some(pos) = text_lower.find(wake_word) {
-            result = format!("{}{}", &text[..pos], &text[pos + wake_word.len()..]).trim().to_string();
+            result = format!("{}{}", &text[..pos], &text[pos + wake_word.len()..])
+                .trim()
+                .to_string();
             break;
         }
     }
