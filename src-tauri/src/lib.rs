@@ -1,11 +1,14 @@
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
+use std::thread;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Emitter, Manager, Runtime, AppHandle,
+    AppHandle, Emitter, Manager, Runtime,
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
-use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
-use std::thread;
 
 mod wake_word;
 
@@ -41,7 +44,10 @@ fn set_assistant_status(status: String) -> Result<(), String> {
 
 #[tauri::command]
 fn start_wake_word(app_handle: AppHandle, model_path: String) -> Result<(), String> {
-    println!("[WakeWord] start_wake_word command called with model_path: {}", model_path);
+    println!(
+        "[WakeWord] start_wake_word command called with model_path: {}",
+        model_path
+    );
 
     let running = get_wake_word_running();
 
@@ -75,7 +81,8 @@ fn is_wake_word_running() -> bool {
 // Test command to manually trigger wake word detection with default model
 #[tauri::command]
 fn test_wake_word(app_handle: AppHandle) -> Result<(), String> {
-    let model_path = "/mnt/data/projects/plug-in-assistant/models/vosk-model-small-en-us-0.15".to_string();
+    let model_path =
+        "/mnt/data/projects/plug-in-assistant/models/vosk-model-small-en-us-0.15".to_string();
     start_wake_word(app_handle, model_path)
 }
 
@@ -151,22 +158,25 @@ fn setup_tray<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), Box<dyn std::
     Ok(())
 }
 
-fn setup_global_shortcut<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), Box<dyn std::error::Error>> {
+fn setup_global_shortcut<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> Result<(), Box<dyn std::error::Error>> {
     // Ctrl+Space to toggle assistant window
     let shortcut = Shortcut::new(Some(Modifiers::CONTROL), Code::Space);
 
-    app.global_shortcut().on_shortcut(shortcut, move |app, _shortcut, event| {
-        if event.state == ShortcutState::Pressed {
-            if let Some(window) = app.get_webview_window("main") {
-                if window.is_visible().unwrap_or(false) {
-                    let _ = window.hide();
-                } else {
-                    let _ = window.show();
-                    let _ = window.set_focus();
+    app.global_shortcut()
+        .on_shortcut(shortcut, move |app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                if let Some(window) = app.get_webview_window("main") {
+                    if window.is_visible().unwrap_or(false) {
+                        let _ = window.hide();
+                    } else {
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                    }
                 }
             }
-        }
-    })?;
+        })?;
 
     Ok(())
 }

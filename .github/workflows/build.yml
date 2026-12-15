@@ -23,7 +23,7 @@ jobs:
         include:
           - platform: 'macos-latest'
             os: macos
-            target: 'universal-apple-darwin'
+            target: 'aarch64-apple-darwin,x86_64-apple-darwin'
             artifact-name: 'macos'
           - platform: 'ubuntu-22.04'
             os: linux
@@ -61,7 +61,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
             librsvg2-dev \
             patchelf \
             libssl-dev \
